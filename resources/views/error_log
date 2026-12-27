@@ -1,0 +1,8 @@
+[06-Apr-2026 07:02:35 UTC] PHP Fatal error:  Uncaught Error: Class "Http" not found in /home/tourskom/eshhun.om/resources/views/welcome.blade.php:1393
+Stack trace:
+#0 {main}
+  thrown in /home/tourskom/eshhun.om/resources/views/welcome.blade.php on line 1393
+[06-Apr-2026 07:17:57 UTC] PHP Fatal error:  Uncaught Error: Class "Http" not found in /home/tourskom/eshhun.om/resources/views/welcome.blade.php:1393
+Stack trace:
+#0 {main}
+  thrown in /home/tourskom/eshhun.om/resources/views/welcome.blade.php on line 1393

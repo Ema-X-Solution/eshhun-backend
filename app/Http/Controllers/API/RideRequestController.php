@@ -1,0 +1,702 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Models\RideRequest;
+use App\Models\RideRequestRating;
+use App\Models\Coupon;
+use App\Http\Resources\RideRequestResource;
+use App\Http\Resources\ComplaintResource;
+use Carbon\Carbon;
+use App\Models\Payment;
+use App\Models\User;
+use App\Jobs\NotifyViaMqtt;
+use Illuminate\Support\Facades\Http;
+use Validator;
+use DB;
+use Kreait\Firebase\Factory;
+use Kreait\Firebase\Messaging\CloudMessage;
+use Kreait\Firebase\Exception\MessagingException;
+use Kreait\Firebase\Exception\FirebaseException;
+use App\Services\FCMService;
+
+class RideRequestController extends Controller
+{
+    public function getList(Request $request)
+    {
+        // $riderequest = RideRequest::query();
+        
+        $riderequest = RideRequest::query()
+        //->where('status', 'completed')
+        ;
+
+
+        $riderequest->when(request('service_id'), function ($q) {
+            return $q->where('service_id', request('service_id'));
+        });
+
+        $riderequest->when(request('is_schedule'), function ($q) {
+            return $q->where('is_schedule', request('is_schedule'));
+        });
+
+        $riderequest->when(request('rider_id'), function ($q) {
+            return $q->where('rider_id',request('rider_id'));
+        });
+
+        $riderequest->when(request('driver_id'), function ($query) {
+            return $query->whereHas('driver',function ($q) {
+                $q->where('driver_id',request('driver_id'));
+            });
+        });
+        $order = 'desc';
+        $riderequest->when(request('status'), function ($query) {
+            if( request('status') == 'upcoming' ) {
+                return $query->where('datetime', '>=', Carbon::now()->format('Y-m-d H:i:s'));
+            } else if( request('status') == 'canceled' ) {
+                return $query->whereIn('status',['canceled']);
+            } else {
+                return $query->where('status', request('status'));
+            }
+        });
+
+        if( request('from_date') != null && request('to_date') != null ){
+            $riderequest = $riderequest->whereBetween('datetime',[ request('from_date'), request('to_date')]);
+        }
+
+        $per_page = config('constant.PER_PAGE_LIMIT');
+        if( $request->has('per_page') && !empty($request->per_page)){
+            if(is_numeric($request->per_page))
+            {
+                $per_page = $request->per_page;
+            }
+            if($request->per_page == -1 ){
+                $per_page = $riderequest->count();
+            }
+        }
+        if( request('status') == 'upcoming' ) {
+            $order = 'asc';
+        }
+        $riderequest = $riderequest->orderBy('datetime',$order)->paginate($per_page);
+        $items = RideRequestResource::collection($riderequest);
+
+        $response = [
+            'pagination' => json_pagination_response($items),
+            'data' => $items,
+        ];
+        
+        //return json_custom_response($response);
+        return response()->json([
+            'is_succeeded' => true,
+            'response_data' => $response,
+            'error_description_key' => null,
+            'error_description' => null
+            ], 200);
+        
+        //$items = RideRequestResource::collection($riderequest);
+
+        // // paginator from DB
+        // $paginator = $riderequest;
+        
+        // // detect schedule
+        // $isSchedule = $paginator->first()->is_schedule ?? 0;
+        
+        // $title = $isSchedule == 1 ? 'My Schedule Trips' : 'My Trips';
+        // $emptyMessage = $isSchedule == 1 ? 'No Schedules Found' : 'No Trips Found';
+        
+        // // convert each item from resource → then add title + empty_message
+        // $data = RideRequestResource::collection($paginator)->map(function($item) use ($title, $emptyMessage) {
+        
+        //     $itemArray = $item->toArray(request());
+        
+        //     return array_merge($itemArray, [
+        //         'title' => $title,
+        //         'empty_message' => $emptyMessage,
+        //     ]);
+        // });
+        
+        // // pagination must use paginator, not modified collection
+        // $pagination = [
+        //     'total_items'  => $paginator->total(),
+        //     'per_page'     => $paginator->perPage(),
+        //     'currentPage'  => $paginator->currentPage(),
+        //     'totalPages'   => $paginator->lastPage(),
+        // ];
+        
+        // $response = [
+        //     'pagination' => $pagination,
+        //     'data' => $data,
+        // ];
+        
+        // return response()->json([
+        //     'is_succeeded' => true,
+        //     'response_data' => $response,
+        //     'error_description_key' => null,
+        //     'error_description' => null
+        // ], 200);
+
+    }
+
+    public function getDetail(Request $request)
+    {
+        $id = $request->id;
+        $riderequest = RideRequest::where('id',$id)->first();
+        
+        if( $riderequest == null )
+        {
+            //return json_message_response( __('message.not_found_entry',['name' => __('message.riderequest') ]) );
+            return response()->json([
+            'is_succeeded' => false,
+            'response_data' => [
+                'message' => 'Not found entry'
+                ],
+            'error_description_key' => 'No ride request',
+            'error_description' => 'Not found ride rquest data'
+            ], 400);
+        }
+        $ride_detail = new RideRequestResource($riderequest);
+
+        $ride_history = optional($riderequest)->rideRequestHistory;
+        $rider_rating = optional($riderequest)->rideRequestRiderRating();
+        $driver_rating = optional($riderequest)->rideRequestDriverRating();
+
+        $current_user = auth()->user();
+        if(count($current_user->unreadNotifications) > 0 ) {
+            $current_user->unreadNotifications->where('data.id',$id)->markAsRead();
+        }
+
+        $complaint = null;
+        if($current_user->hasRole('driver')) {
+            $complaint = optional($riderequest)->rideRequestDriverComplaint();
+        }
+
+        if($current_user->hasRole('rider')) {
+            $complaint = optional($riderequest)->rideRequestRiderComplaint();
+        }
+        
+      
+        // if ($ride_detail) {
+        //     // Fetch the driver's name
+        //     $driver_name = User::where('id', $ride_detail->driver_id)->value('first_name');
+        //     $driver_name_l = User::where('id', $ride_detail->driver_id)->value('last_name');
+        //     $truck_plate = DB::table('user_details')->where('user_id', $ride_detail->driver_id)->value('car_plate_number');
+        //     $truck_color = DB::table('user_details')->where('user_id', $ride_detail->driver_id)->value('car_color');
+        //     $truck_model = DB::table('user_details')->where('user_id', $ride_detail->driver_id)->value('car_model');
+        //     $truck_year = DB::table('user_details')->where('user_id', $ride_detail->driver_id)->value('car_production_year');
+
+
+            
+        //     $rider_name = User::where('id', $ride_detail->rider_id)->value('first_name');
+        //     $rider_name_l = User::where('id', $ride_detail->rider_id)->value('last_name');
+            
+
+        // } else {
+        //     $driver_name = null;
+        // }
+        
+        $ride_detail = new RideRequestResource($riderequest);
+
+        // Fetch driver details along with vehicle information
+        $driver = DB::table('user_details')
+        ->join('users', 'user_details.user_id', '=', 'users.id')
+        ->where('user_details.user_id', $ride_detail->driver_id)
+        ->select('user_details.*', 'users.first_name', 'users.last_name') // Add more fields as needed
+        ->first();
+        $rider = User::find($ride_detail->rider_id);
+        
+        // Convert RideRequestResource to an array and merge additional details
+        $ride_detail_array = $ride_detail->toArray(request()); 
+        
+        $ride_detail_array['rider_name'] = trim(($rider->first_name ?? '') . ' ' . ($rider->last_name ?? '')) ?: null;
+        $ride_detail_array['driver_name'] = trim(($driver->first_name ?? '') . ' ' . ($driver->last_name ?? '')) ?: null;
+        $ride_detail_array['driver_car_plate_number'] = $driver->car_plate_number ?? null;
+        $ride_detail_array['driver_car_color'] = $driver->car_color ?? null;
+        $ride_detail_array['driver_car_model'] = $driver->car_model ?? null;
+        $ride_detail_array['driver_car_production_year'] = $driver->car_production_year ?? null;
+
+
+
+        $response = [
+            // 'driver_name' => trim($driver_name . ' ' . $driver_name_l),
+            // 'truck_plate' => $truck_plate,
+            // 'truck_color' => $truck_color,
+            // 'truck_model' => $truck_model,
+            // 'truck_year' => $truck_year,
+            // 'rider_name' => trim($rider_name . ' ' . $rider_name_l),
+            'data' => $ride_detail_array,
+            'ride_history' => $ride_history,
+            'rider_rating' => $rider_rating,
+            'driver_rating' => $driver_rating,
+            'complaint' => isset($complaint) ? new ComplaintResource($complaint) : null,
+            'payment' => optional($ride_detail)->payment,
+            // 'region' => optional($ride_detail)->service_data['region'] 
+        ];
+
+        //return json_custom_response($response);
+        return response()->json([
+            'is_succeeded' => true,
+            'response_data' => $response,
+            'error_description_key' => null,
+            'error_description' => null
+            ], 200);
+    }
+
+    public function completeRideRequest(Request $request)
+    {
+        $id = $request->id;
+        $ride_request = RideRequest::where('id',$id)->first();
+        // \Log::info('riderequest:'.json_encode($request->all()));
+        if( $ride_request == null ) {
+            //return json_message_response( __('message.not_found_entry',['name' => __('message.riderequest') ]) );
+            return response()->json([
+            'is_succeeded' => false,
+            'response_data' => [
+                'message' => 'Not found entry'
+                ],
+            'error_description_key' => 'No ride request',
+            'error_description' => 'Not found ride rquest data'
+            ], 400);
+        }
+
+        if( $ride_request->status == 'completed' ) {
+            
+            //return json_message_response( __('message.ride.completed'));
+             
+            return response()->json([
+            'is_succeeded' => true,
+            'response_data' => [
+                'message' => 'Ride Completed'
+                ],
+            'error_description_key' => null,
+            'error_description' => null
+            ], 200);
+        }
+
+        $ride_request->update([
+            'end_latitude'  => $request->end_latitude,
+            'end_longitude' => $request->end_longitude,
+            'end_address'   => $request->end_address,
+            'extra_charges' => $request->extra_charges,
+            'extra_charges_amount'  => $request->extra_charges_amount
+        ]);
+
+        $distance_unit = $ride_request->distance_unit ?? 'km';
+        $distance = $request->distance;
+
+        if( $distance_unit == 'mile' ) {
+            $distance = km_to_mile($distance);
+        }
+        $service = $ride_request->service;
+
+        $start_datetime = $ride_request->rideRequestHistory()->where('history_type', 'in_progress')->pluck('datetime')->first();
+        
+        $duration = calculateRideDuration($start_datetime);
+
+        $arrived_datetime = $ride_request->riderequest_history_data('arrived');
+
+        $waiting_time = calculateRideDuration($start_datetime, $arrived_datetime);
+
+        $waiting_time = $waiting_time - ($service->waiting_time_limit ?? 0);
+        $waiting_time = $waiting_time < 0 ? 0 : $waiting_time;
+
+        
+        $ride_request->update([
+            'status' => 'completed',
+            //'distance' => $distance,
+            'duration' => $duration,
+            'service_data' => $service,
+        ]);
+
+        $history_data = [
+            'history_type'      => 'completed',
+            'ride_request_id'   => $ride_request->id,
+            'ride_request'      => $ride_request,
+        ];
+
+        $current_date = Carbon::today()->toDateTimeString();
+        $coupon = Coupon::where('id', $ride_request->coupon_code)->where('start_date', '<=',$current_date)->where('end_date', '>=',$current_date)->first();
+        $extra_charges_amount = $request->has('extra_charges_amount') ? request('extra_charges_amount') : 0;
+        $ridefee = $this->calculateRideFares($service, $distance, $duration, $waiting_time, $extra_charges_amount, $coupon);
+
+        $ridefee['waiting_time_limit'] = $service->waiting_time_limit;
+        $ridefee['per_minute_drive'] = $service->per_minute_drive;
+        $ridefee['per_minute_waiting'] = $service->per_minute_wait;
+        if( $ride_request->is_ride_for_other == 1 ) {
+            $ridefee['is_rider_rated'] = true;
+        }
+        $ride_request->update($ridefee);
+
+        $payment_data = [
+            'rider_id'          => $ride_request->rider_id,
+            'ride_request_id'   => $ride_request->id,
+            'payment_type'      => $ride_request->payment_type ?? 'cash',
+            'datetime'          => date('Y-m-d H:i:s'),
+            'payment_status'    => 'pending',
+            'total_amount'      => $ride_request->subtotal, 
+        ];
+
+        Payment::create($payment_data);
+
+        saveRideHistory($history_data);
+        
+         $url = 'https://fcm.googleapis.com/fcm/send';
+                $deviceTokens = DB::table('users')
+                    ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
+                    ->where('user_fcm_tokens.user_id', $ride_request->rider_id)
+                    ->whereNotNull('user_fcm_tokens.token')
+                    ->pluck('user_fcm_tokens.token')
+                    ->all();
+                    
+
+                    
+                $FcmToken = array_merge($deviceTokens);
+                
+                if (!empty($FcmToken)) {
+                 
+                    $result = FCMService::pushNotificationsToTokens(
+                        $FcmToken,
+                        'Ride Completed',
+                        'Your ride is completed by driver',
+                        [
+                            'ride_request_id' => $ride_request->id,
+                        ]
+                    );
+                    
+                }
+            
+        // update driver is_available
+        $ride_request->driver->update(['is_available' => 1]);
+        //return json_message_response( __('message.ride.completed'));
+        return response()->json([
+            'is_succeeded' => true,
+            'response_data' => [
+                'message' => 'Ride Completed'
+                ],
+            'error_description_key' => null,
+            'error_description' => null
+            ], 200);
+    }
+
+    public function calculateRideFares($service, $distance, $duration, $waiting_time, $extra_charges_amount, $coupon )
+    {
+        // distance price
+        $per_minute_drive_charge = 0;
+
+        $per_minute_drive_charge = $duration * $service->per_minute_drive;
+        if( $distance > $service->minimum_distance ) {
+            $distance = $distance - $service->minimum_distance;
+        }
+        $per_distance_charge = $distance * $service->per_distance;
+
+        $per_minute_waiting_charge = $waiting_time * $service->per_minute_wait;
+        
+        $base_fare = $service->base_fare;
+        $total_amount = $base_fare + $per_distance_charge + $per_minute_drive_charge + $per_minute_waiting_charge + $extra_charges_amount ;
+
+        if( $service->commission_type == 'fixed' ) {
+            $commission = $service->admin_commission + $service->fleet_commission;
+            if( $total_amount <= $commission) {
+                $total_amount += $commission;
+            }
+        }
+        $subtotal = $total_amount;
+
+        // Check for coupon data
+        $discount_amount = 0;
+        if ($coupon) {
+            if ($coupon->minimum_amount < $total_amount) {
+                
+                if( $coupon->discount_type == 'percentage' ) {
+                    $discount_amount = $total_amount * ($coupon->discount/100);
+                } else {
+                    $discount_amount = $coupon->discount;
+                }
+
+                if ($coupon->maximum_discount > 0 && $discount_amount > $coupon->maximum_discount) {
+                    $discount_amount = $coupon->maximum_discount;
+                }
+                $subtotal = $total_amount - $discount_amount;
+            }
+        }
+
+        return [
+            'base_fare'                 => $base_fare,
+            'minimum_fare'              => $service->minimum_fare,
+            'base_distance'             => $service->minimum_distance,
+            'per_distance'              => $service->per_distance,
+            'per_distance_charge'       => $per_distance_charge,
+            'per_minute_drive_charge'   => $per_minute_drive_charge,
+            'waiting_time'              => $waiting_time,
+            'per_minute_waiting_charge' => $per_minute_waiting_charge,
+            // 'subtotal'                  => $subtotal,
+            // 'total_amount'              => $total_amount,
+            'extra_charges_amount'      => $extra_charges_amount,
+            'coupon_discount'           => $discount_amount,
+        ];
+    }
+
+    public function verifyCoupon(Request $request)
+    {
+        $coupon_code = $request->coupon_code;
+
+        $coupon = Coupon::where('code', $coupon_code)->first();
+        $status = isset($coupon_code) ? 400 : 200;
+        
+        if($coupon != null) {
+            $status = Coupon::isValidCoupon($coupon);
+        }
+        
+        $response = couponVerifyResponse($status);
+
+        //return json_custom_response($response,$status);
+        if($status === 200){
+        return response()->json([
+            'is_succeeded' => true,
+            'response_data' => [
+                'message' => 'Valid coupon'
+                ],
+            'error_description_key' => null,
+            'error_description' => null
+            ], 200);
+            
+        }else{
+         return response()->json([
+            'is_succeeded' => false,
+            'response_data' => [
+                'message' => 'Invalid coupon'
+                ],
+            'error_description_key' => 'Not found coupon',
+            'error_description' => 'Currently coupon is not valid'
+            ], 400); 
+        }
+    }
+
+    public function rideRating(Request $request)
+    {
+        $ride_request = RideRequest::where('id',request('ride_request_id'))->first();
+
+        $message = __('message.not_found_entry', ['name' => __('message.riderequest')]);
+
+        if($ride_request == '') {
+            //return json_message_response( $message );
+            return response()->json([
+            'is_succeeded' => false,
+            'response_data' => [
+                'message' => $message
+                ],
+            'error_description_key' => 'Not found request!',
+            'error_description' => 'No such as ride request'
+            ], 400);
+        }
+        $data = $request->all();
+
+        $data['rider_id'] = auth()->user()->user_type == 'driver' ? $ride_request->rider_id : null;
+        $data['driver_id'] = auth()->user()->user_type == 'rider' ? $ride_request->driver_id : null;
+        $msg="";
+        $data['rating_by'] = auth()->user()->user_type;
+        RideRequestRating::updateOrCreate([ 'id' => $request->id ], $data);
+        
+        if(auth()->user()->hasRole('rider')) {
+            $ride_request->update(['is_rider_rated' => true]);
+            $msg = __('message.rated_successfully', ['form' => __('message.rider')]);
+        }
+        if(auth()->user()->hasRole('driver')) {
+            $ride_request->update(['is_driver_rated' => true]);
+            $msg = __('message.rated_successfully', ['form' => __('message.driver')]);
+        }
+        if($ride_request->payment->payment_status == 'pending' && $request->has('tips') && request('tips') != null) {
+            $ride_request->update(['tips' => request('tips')]);
+        }
+
+        $notify_data = new \stdClass();
+        $notify_data->success = true;
+        $notify_data->success_type = 'rating';
+        $notify_data->success_message = $msg;
+        $notify_data->result = new RideRequestResource($ride_request);
+
+        if( auth()->user()->hasRole('driver') ) {
+            dispatch(new NotifyViaMqtt('ride_request_status_'.$ride_request->rider_id, json_encode($notify_data)));
+        }
+
+        if( auth()->user()->hasRole('rider') ) {
+            dispatch(new NotifyViaMqtt('ride_request_status_'.$ride_request->driver_id, json_encode($notify_data)));
+        }
+
+        $message = __('message.save_form',[ 'form' => __('message.rating') ] );
+        
+        //return json_message_response($message);
+        return response()->json([
+            'is_succeeded' => true,
+            'response_data' => [
+                'message' => $message
+                ],
+            'error_description_key' => null,
+            'error_description' => null
+            ], 200);
+    }
+
+    public function placeAutoComplete(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'search_text' => 'required',
+            'language' => 'required'
+        ]);
+
+        if ( $validator->fails() ) {
+            $data = [
+                'status' => 'false',
+                'message' => $validator->errors()->first(),
+                'all_message' =>  $validator->errors()
+            ];
+
+            return json_custom_response($data,400);
+        }
+        
+        $google_map_api_key = env('GOOGLE_MAP_KEY');
+        
+        $response = Http::withHeaders([
+            'Accept-Language' => request('language'),
+        ])->get('https://maps.googleapis.com/maps/api/place/autocomplete/json?input='.request('search_text').'&key='.$google_map_api_key);
+
+        return $response->json();
+    }
+
+    public function placeDetail(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'placeid' => 'required',
+        ]);
+
+        if ( $validator->fails() ) {
+            $data = [
+                'status' => 'false',
+                'message' => $validator->errors()->first(),
+                'all_message' =>  $validator->errors()
+            ];
+
+            return json_custom_response($data,400);
+        }
+        
+        $google_map_api_key = env('GOOGLE_MAP_KEY');
+        $response = Http::get('https://maps.googleapis.com/maps/api/place/details/json?placeid='.$request->placeid.'&key='.$google_map_api_key);
+
+        return $response->json();
+    }
+    
+    public function loadType($id)
+    {
+        $load_types = DB::table('load_type')->where('service_id', $id)->get();
+        
+        // if (isset($load_types) && !empty($load_types)) {
+        //     return response()->json([
+        //     'is_succeeded' => false,
+        //     'response_data' => [
+        //         'message' => 'Not found load type for this service.'
+        //         ],
+        //     'error_description_key' => null,
+        //     'error_description' => null
+        //     ], 400);
+        // }
+        
+        return response()->json([
+            'is_succeeded' => true,
+            'response_data' => [
+                'load_types' => $load_types
+                ],
+            'error_description_key' => null,
+            'error_description' => null
+            ], 200);
+        
+    }
+    
+   public function getRide($id)
+    {
+        $rideRequests = DB::table('ride_requests')
+            ->join('services as sub', 'ride_requests.sub_service_id', '=', 'sub.id')
+            ->leftJoin('services as parent', 'sub.parent_id', '=', 'parent.id')
+            ->where('ride_requests.driver_id', $id)
+            ->select(
+                'parent.name as service_name',
+                'sub.name as subservice_name',
+                'ride_requests.*'
+            )
+            ->orderByDesc('ride_requests.id')
+            ->paginate(10);
+    
+        return response()->json([
+            'is_succeeded' => true,
+            'response_data' => [
+                'ride_requests' => $rideRequests->items(),
+                'pagination' => [
+                    'current_page' => $rideRequests->currentPage(),
+                    'last_page' => $rideRequests->lastPage(),
+                    'per_page' => $rideRequests->perPage(),
+                    'total' => $rideRequests->total(),
+                ],
+            ],
+            'error_description_key' => null,
+            'error_description' => null,
+        ], 200);
+    }
+
+
+      
+   public function cancelRide($id)
+    {
+        // 1️⃣ Get pending ride first
+        $ride = DB::table('ride_requests')
+            ->where('id', $id)
+            ->where('status', 'pending')
+            ->first();
+    
+        if (!$ride) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => null,
+                'error_description_key' => 'INVALID_STATUS',
+                'error_description' => 'Ride not found or cannot be canceled',
+            ], 400);
+        }
+    
+        // 2️⃣ Update status
+        DB::table('ride_requests')
+            ->where('id', $id)
+            ->update([
+                'status' => 'canceled'
+            ]);
+    
+        // 3️⃣ Get driver FCM tokens
+        $deviceTokens = DB::table('users')
+            ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
+            ->where('users.user_type', 'driver')
+            ->where('users.service_id', $ride->service_id)
+            ->whereNotNull('user_fcm_tokens.token')
+            ->pluck('user_fcm_tokens.token')
+            ->toArray();
+    
+        // 4️⃣ Send FCM
+        if (!empty($deviceTokens)) {
+            FCMService::pushNotificationsToTokens(
+                $deviceTokens,
+                'Canceled Ride Request',
+                'Canceled Ride Request.',
+                [
+                    'ride_request_id' => $ride->id,
+                ]
+            );
+        }
+    
+        // 5️⃣ Response
+        return response()->json([
+            'is_succeeded' => true,
+            'response_data' => [
+                'ride_request_id' => $id,
+                'message' => 'Ride canceled successfully',
+            ],
+            'error_description_key' => null,
+            'error_description' => null,
+        ], 200);
+    }
+
+}

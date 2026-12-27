@@ -1,0 +1,12 @@
+[11-Sep-2025 22:49:29 UTC] PHP Fatal error:  Uncaught Error: Class "Illuminate\Foundation\Application" not found in /home/tourskom/eshhun.om/bootstrap/app.php:14
+Stack trace:
+#0 {main}
+  thrown in /home/tourskom/eshhun.om/bootstrap/app.php on line 14
+[06-Apr-2026 07:02:34 UTC] PHP Fatal error:  Uncaught Error: Class "Illuminate\Foundation\Application" not found in /home/tourskom/eshhun.om/bootstrap/app.php:14
+Stack trace:
+#0 {main}
+  thrown in /home/tourskom/eshhun.om/bootstrap/app.php on line 14
+[06-Apr-2026 07:17:56 UTC] PHP Fatal error:  Uncaught Error: Class "Illuminate\Foundation\Application" not found in /home/tourskom/eshhun.om/bootstrap/app.php:14
+Stack trace:
+#0 {main}
+  thrown in /home/tourskom/eshhun.om/bootstrap/app.php on line 14
