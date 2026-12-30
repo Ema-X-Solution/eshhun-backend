@@ -178,6 +178,20 @@ a.footer-nav-link {
     html[data-theme="dark"] .brand .logo-dark, html[data-theme="dark"] .footer-logo-container .logo-dark{display:block}
   </style>
   @stack('head')
+  <style>
+    /* header controls: shared spacing + language switch (landing and legal pages) */
+    html[data-theme] .split-content.header-left{gap:12px}
+    html[data-theme] .split-content.header-left>.tgl,
+    html[data-theme] .split-content.header-left>.lang-switch,
+    html[data-theme] .split-content.header-left>.header-button{margin:0!important}
+    html[data-theme] .tgl{margin-right:0!important}
+    @media(max-width:991px){html[data-theme] .split-content.header-left{gap:8px}}
+    .lang-switch{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--line2);background:var(--btnGhostBg)}
+    .lang-opt{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:32px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:.03em;color:var(--nav);text-decoration:none;line-height:1}
+    .lang-opt:hover{color:var(--text)}
+    .lang-opt.is-on{background:var(--amber);color:#12161E}
+    html[dir="rtl"] .lang-switch{direction:ltr}
+  </style>
 </head>
 <body>
   <div class="page-wrapper">
@@ -349,7 +363,7 @@ a.footer-nav-link {
               </div>
           </div>
           <div data-w-id="9fb42a9d-7d08-ab73-7fc7-50a06cda0011" class="footer-content-bottom">
-            <div class="footer-small-print"><p>&copy; <script> document.write(new Date().getFullYear())</script> Eshhun powered by <a href="https://eshhun.om/" targer="_blank">Eshhun Team </a></p>
+            <div class="footer-small-print"><p>&copy; <script> document.write(new Date().getFullYear())</script> {{ __('landing.footer_rights_pre') }} <a href="https://eshhun.om/" target="_blank">{{ __('landing.footer_rights_team') }}</a></p>
             </div>
           </div>
         </div>

@@ -90,6 +90,8 @@ return [
 	'otp_code_label' => 'أدخل رمز التحقق',
 	'ph_otp' => 'أدخل رمز التحقق',
 	'btn_verify_otp' => 'تأكيد الرمز',
+	'footer_rights_pre' => 'اشحن — بدعم من',
+	'footer_rights_team' => 'فريق اشحن',
 	'rides_title' => 'طلبات النقل الخاصة بك',
 	'th_id' => 'الرقم',
 	'th_start' => 'الانطلاق',

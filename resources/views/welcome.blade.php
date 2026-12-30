@@ -316,6 +316,8 @@ html[dir="rtl"] .eh .float{left:auto;right:-44px}
 html[dir="rtl"] .eh .cta-box:after{right:auto;left:-180px}
 html[dir="rtl"] .lang-switch{direction:ltr}
 html[dir="rtl"] .eh .hero-grid .btnrow,html[dir="rtl"] .eh .hero-meta{direction:rtl}
+html[dir="rtl"] .footer-main-content,html[dir="rtl"] .footer-logo-container,html[dir="rtl"] .footer-menu-wrapper,html[dir="rtl"] .title.footer-menu{text-align:right}
+html[dir="rtl"] .footer-small-print{text-align:center}
 
 /* footer */
 html[data-theme] .footer{background:var(--foot);border-top:1px solid var(--footLine);color:var(--footText);padding:56px 0 0}
@@ -1476,6 +1478,7 @@ try{localStorage.setItem(k,n);}catch(e){}});
                     
                 </style>
                 
+@endverbatim
                 <div id="rideRequestSection" style="display: none;">
                       <h4>{{ __('landing.rides_title') }}</h4>
                     
@@ -1497,6 +1500,7 @@ try{localStorage.setItem(k,n);}catch(e){}});
                         <ul class="pagination" id="paginationControls" hidden></ul>
                       </nav>
                     </div>
+@verbatim
 
                 
               <script>

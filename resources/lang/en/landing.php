@@ -90,6 +90,8 @@ return [
 	'otp_code_label' => 'Enter OTP',
 	'ph_otp' => 'Enter OTP',
 	'btn_verify_otp' => 'Verify OTP',
+	'footer_rights_pre' => 'Eshhun powered by',
+	'footer_rights_team' => 'Eshhun Team',
 	'rides_title' => 'Your Ride Requests',
 	'th_id' => 'ID',
 	'th_start' => 'Start',
