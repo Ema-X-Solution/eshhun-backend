@@ -371,7 +371,7 @@ a.footer-nav-link {
               
             <div class="store-badges">
               <a href="https://play.google.com/store/apps/details?id=com.eshhun.logisticservice" target="_blank" rel="noopener"><img src="{{asset('landing/images/store-google-play.png')}}" alt="Get it on Google Play" class="store-badge"></a>
-              <a href="https://www.apple.com/app-store/" target="_blank" rel="noopener"><img src="{{asset('landing/images/store-app-store.png')}}" alt="Download on the App Store" class="store-badge"></a>
+              <a href="https://apps.apple.com/om/app/eshhun-%D8%A7%D8%B4%D8%AD%D9%86/id6749196368" target="_blank" rel="noopener"><img src="{{asset('landing/images/store-app-store.png')}}" alt="Download on the App Store" class="store-badge"></a>
             </div>
 
                           
