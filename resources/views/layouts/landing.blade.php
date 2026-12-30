@@ -1,5 +1,8 @@
 @php
-  if (request()->is('privacy-policy/ar') || request()->is('terms-condition/ar')) { app()->setLocale('ar'); }
+  // legal pages own their language by URL; the landing page follows the session
+  $isLegal = request()->is('privacy-policy') || request()->is('privacy-policy/ar') || request()->is('terms-condition') || request()->is('terms-condition/ar');
+  $isArLegal = request()->is('privacy-policy/ar') || request()->is('terms-condition/ar');
+  if ($isLegal) { app()->setLocale($isArLegal ? 'ar' : 'en'); }
   $loc = app()->getLocale() === 'ar' ? 'ar' : 'en';
   $isArPage = $loc === 'ar';
   $onPrivacy = request()->is('privacy-policy') || request()->is('privacy-policy/ar');
