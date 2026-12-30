@@ -289,7 +289,10 @@ class UserController extends Controller
         // A code is only valid for 5 minutes. A code issued before this check
         // existed has no timestamp, so it counts as expired and the user simply
         // asks for a new one.
-        if ($user) {
+        // Review and test accounts are exempt from the 5-minute window: the fixed
+        // code has to keep working for store reviewers and manual testing. Every
+        // bypass use is logged above.
+        if ($user && !$isReviewBypass) {
             $issued_at = $user->otp_created_at;
             if ($issued_at === null || $issued_at->lt(now()->subMinutes(5))) {
                 \Log::info('expired OTP rejected', [
