@@ -344,7 +344,10 @@ a.footer-nav-link {
                 </div>
               </div>
               
-            <img src="{{asset('/landing/images/app_store.png')}}" style="width: 50%; height: 38%;">
+            <div class="store-badges">
+              <a href="https://play.google.com/store/apps/details?id=com.eshhun.logisticservice" target="_blank" rel="noopener"><img src="{{asset('landing/images/store-google-play.png')}}" alt="Get it on Google Play" class="store-badge"></a>
+              <a href="https://www.apple.com/app-store/" target="_blank" rel="noopener"><img src="{{asset('landing/images/store-app-store.png')}}" alt="Download on the App Store" class="store-badge"></a>
+            </div>
 
               <div class="footer-menu-wrapper" hidden>
                 <div class="title footer-menu">Utility Pages</div>
