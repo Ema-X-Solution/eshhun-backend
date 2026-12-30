@@ -272,8 +272,6 @@ html[data-theme] .header-navigation{display:flex;align-items:center;gap:34px;mar
 html[data-theme] .nav-link{color:var(--nav);font-size:15px;font-weight:500;padding:6px 0;letter-spacing:0}
 html[data-theme] .nav-link:hover,html[data-theme] .nav-link.w--current{color:var(--text)}
 html[data-theme] .brand img.header-logo{height:32px;width:auto;max-width:none!important;max-height:none;object-fit:contain}
-html[data-theme="dark"] .brand img,
-html[data-theme="dark"] .footer-logo-container img{filter:brightness(0) invert(1)}
 html[data-theme] .button-primary.header-button{background:var(--amber);color:#12161E;border:0;border-radius:999px;padding:12px 22px;font-size:14px;font-weight:600;line-height:1;box-shadow:none}
 html[data-theme] .button-primary.header-button:hover{filter:brightness(1.06)}
 html[data-theme] .cart-wrapper,html[data-theme] .w-commerce-commercecartwrapper{display:none!important}
