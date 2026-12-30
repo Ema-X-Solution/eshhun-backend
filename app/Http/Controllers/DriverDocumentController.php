@@ -48,6 +48,22 @@ class DriverDocumentController extends Controller
     }
 
     /**
+     * A missing or not-owned document is a real failure for the API, not a 200
+     * that carries a message inside response_data.
+     */
+    private function driverDocumentError($message, $status = 404)
+    {
+        return response()->json([
+            'is_succeeded' => false,
+            'response_data' => [
+                'message' => $message,
+            ],
+            'error_description_key' => 'Not found',
+            'error_description' => $message,
+        ], $status);
+    }
+
+    /**
      * Store a newly created resource in storage.
      *
      * @param  \Illuminate\Http\Request  $request
@@ -152,7 +168,7 @@ class DriverDocumentController extends Controller
             $message = __('message.not_found_entry', ['name' => __('message.driver_document')]);
             
             if(request()->is('api/*')){
-                return json_message_response( $message );
+                return $this->driverDocumentError($message);
             }
 
             return redirect()->route('driverdocument.index')->withErrors($message);
@@ -163,7 +179,7 @@ class DriverDocumentController extends Controller
             && $driver_document->driver_id != auth()->id()) {
             $message = __('message.not_found_entry', ['name' => __('message.driver_document')]);
 
-            return json_message_response($message);
+            return $this->driverDocumentError($message);
         }
 
         $old_is_verified = $driver_document->is_verified;
@@ -256,10 +272,15 @@ class DriverDocumentController extends Controller
         }
         
         if(request()->is('api/*')){
-            //return json_message_response( $message );
+            if ($status !== 'success') {
+                return $this->driverDocumentError($message);
+            }
+
             return response()->json([
             'is_succeeded' => true,
-            'response_data' => $message,
+            'response_data' => [
+                'message' => $message,
+            ],
             'error_description_key' => null,
             'error_description' => null
             ], 200);
