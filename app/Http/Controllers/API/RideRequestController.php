@@ -322,6 +322,18 @@ class RideRequestController extends Controller
         $ridefee['waiting_time_limit'] = $service->waiting_time_limit;
         $ridefee['per_minute_drive'] = $service->per_minute_drive;
         $ridefee['per_minute_waiting'] = $service->per_minute_wait;
+
+        // Fare drift check (log only): the stored and charged amount is left untouched.
+        $this->logFareDrift(
+            $service,
+            $distance,
+            $duration,
+            $waiting_time,
+            $extra_charges_amount,
+            $coupon,
+            $ride_request->subtotal,
+            ['stage' => 'complete', 'ride_request_id' => $ride_request->id]
+        );
         if( $ride_request->is_ride_for_other == 1 ) {
             $ridefee['is_rider_rated'] = true;
         }
@@ -376,6 +388,40 @@ class RideRequestController extends Controller
             'error_description_key' => null,
             'error_description' => null
             ], 200);
+    }
+
+    /**
+     * Fare drift check. LOG ONLY: it never changes the stored amount nor what a rider is charged.
+     * The server figure comes from the same formula as calculateRideFares().
+     */
+    public function logFareDrift($service, $distance, $duration, $waiting_time, $extra_charges_amount, $coupon, $client_amount, array $context = [])
+    {
+        if (!$service) {
+            return;
+        }
+
+        try {
+            $fare = $this->calculateRideFares($service, $distance, $duration, $waiting_time, $extra_charges_amount, $coupon);
+
+            $server_total = $fare['base_fare']
+                + $fare['per_distance_charge']
+                + $fare['per_minute_drive_charge']
+                + $fare['per_minute_waiting_charge']
+                + $fare['extra_charges_amount'];
+
+            \Log::info('fare drift (log only)', array_merge([
+                'server_total'         => round($server_total, 3),
+                'client_amount'        => $client_amount === null ? null : (float) $client_amount,
+                'drift'                => round((float) $client_amount - $server_total, 3),
+                'distance'             => $distance,
+                'duration'             => $duration,
+                'waiting_time'         => $waiting_time,
+                'extra_charges_amount' => $extra_charges_amount,
+                'coupon'               => $coupon ? $coupon->code : null,
+            ], $context));
+        } catch (\Throwable $e) {
+            \Log::warning('fare drift check failed: ' . $e->getMessage());
+        }
     }
 
     public function calculateRideFares($service, $distance, $duration, $waiting_time, $extra_charges_amount, $coupon )

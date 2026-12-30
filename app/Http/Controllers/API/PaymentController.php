@@ -325,13 +325,51 @@ class PaymentController extends Controller
 
     public function handleSuccessfulPayment(Request $request, $id)
     {
-        
-            // $rideRequestId = $request->query('id');
-            $rideRequestId = $id;
-            
-            
-    
-            try {
+        $rideRequestId = $id;
+
+        $current_user = auth()->user();
+        $ride = DB::table('ride_requests')->where('id', $rideRequestId)->first();
+
+        if (!$ride) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => null,
+                'error_description_key' => 'ride_request_not_found',
+                'error_description' => 'Ride request not found.'
+            ], 404);
+        }
+
+        // Only a party to the ride may confirm its payment.
+        $is_party = $current_user
+            && ((int) $ride->rider_id === (int) $current_user->id
+                || (!empty($ride->driver_id) && (int) $ride->driver_id === (int) $current_user->id));
+
+        if (!$is_party) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => null,
+                'error_description_key' => 'FORBIDDEN',
+                'error_description' => 'You are not allowed to confirm this payment.'
+            ], 403);
+        }
+
+        // No payment gateway is configured yet, so this endpoint must not move money:
+        // it may not mark a payment paid nor credit a driver wallet.
+        if (!$this->hasConfiguredPaymentGateway()) {
+            \Log::warning('successful-payment blocked: no payment gateway configured', [
+                'ride_request_id' => $rideRequestId,
+                'user_id' => $current_user ? $current_user->id : null,
+            ]);
+
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => null,
+                'error_description_key' => 'PAYMENT_GATEWAY_NOT_CONFIGURED',
+                'error_description' => 'No payment gateway is configured, so the payment cannot be confirmed yet.'
+            ], 400);
+        }
+
+        try {
                 
                $payments = DB::table('payments')->where('ride_request_id', $rideRequestId)->first();
                
@@ -607,6 +645,36 @@ class PaymentController extends Controller
             ], 200);
     }
     
+    /**
+     * A gateway counts as configured only when it is enabled and has real credentials.
+     * With none configured, no payment may be marked paid and no wallet may be credited.
+     */
+    private function hasConfiguredPaymentGateway()
+    {
+        try {
+            $gateways = \App\Models\PaymentGateway::where('status', 1)
+                ->where('type', '!=', 'cash')
+                ->get();
+
+            foreach ($gateways as $gateway) {
+                foreach ([$gateway->live_value, $gateway->test_value] as $values) {
+                    if (!is_array($values)) {
+                        continue;
+                    }
+                    foreach ($values as $value) {
+                        if ($value !== null && $value !== '') {
+                            return true;
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('payment gateway check failed: ' . $e->getMessage());
+        }
+
+        return false;
+    }
+
     public function getPaymentDetails($ride_request_id)
     {
         $current_user = auth()->user();

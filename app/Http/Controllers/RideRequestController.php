@@ -106,6 +106,33 @@ class RideRequestController extends Controller
         
         $result = RideRequest::create($data);
 
+        // Fare drift check (log only): the stored and charged amount is never changed here.
+        if ($service) {
+            $coupon_for_check = isset($coupon) ? $coupon : null;
+
+            app(\App\Http\Controllers\API\RideRequestController::class)->logFareDrift(
+                $service,
+                (float) ($request->distance ?? 0),
+                0,
+                0,
+                (float) ($request->extra_charges_amount ?? 0),
+                $coupon_for_check,
+                $request->total_amount ?? $request->subtotal,
+                ['stage' => 'store', 'ride_request_id' => $result->id]
+            );
+        }
+
+        if ($result->total_amount === null || (float) $result->total_amount <= 0) {
+            Log::warning('ride request stored without a fare', [
+                'ride_request_id'   => $result->id,
+                'total_amount'      => $result->total_amount,
+                'subtotal'          => $result->subtotal,
+                'distance'          => $result->distance,
+                'sent_total_amount' => $request->total_amount,
+                'sent_subtotal'     => $request->subtotal,
+            ]);
+        }
+
         $message = __('message.save_form', ['form' => __('message.riderequest')]);
 
         if( $result->status == 'new_ride_requested' ) {

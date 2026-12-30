@@ -65,11 +65,11 @@ Route::get('near-by-driver',[ App\Http\Controllers\HomeController::class, 'drive
 //need middleware in future
 
 
-Route::match(['get', 'post'],'payment/successful-payment/{id}', [API\PaymentController::class, 'handleSuccessfulPayment'])->name('api.payment.successful-payment');
 Route::get('payment/cancelled-payment', [API\PaymentController::class, 'handleCancelledPayment'])->name('api.payment.cancelled-payment');
 
 
 Route::group(['middleware' => ['auth:sanctum']], function () {
+    Route::match(['get', 'post'],'payment/successful-payment/{id}', [API\PaymentController::class, 'handleSuccessfulPayment'])->name('api.payment.successful-payment');
     Route::get('cancel/riderequest/{id}', [ API\RideRequestController::class, 'cancelRide' ] );
     Route::get('/payment/details/{ride_request_id}', [API\PaymentController::class, 'getPaymentDetails']);
     Route::get('save-payment/{id}', [ API\PaymentController::class, 'paymentSave'] );
