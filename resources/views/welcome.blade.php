@@ -219,7 +219,7 @@ try{localStorage.setItem(k,n);}catch(e){}});
 <div class="articles"><div class="wrap articles-in"><h2>{{ __('landing.articles_title') }}</h2>
   <a class="btn btn-ghost btn-sm" href="#">{{ __('landing.btn_browse_articles') }} <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div></div>
 
-<div class="cta"><div class="wrap"><div class="cta-box"><h2>{{ __('landing.cta_title') }}</h2>
+<div class="cta" id="download"><div class="wrap"><div class="cta-box"><h2>{{ __('landing.cta_title') }}</h2>
   <div class="btnrow"><a class="btn btn-dark" href="https://apps.apple.com/om/app/eshhun-%D8%A7%D8%B4%D8%AD%D9%86/id6749196368" target="_blank" rel="noopener"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M16.4 12.7c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2 2.5 2 1 0 1.4-.6 2.6-.6s1.6.6 2.6.6 1.8-1 2.4-2c.8-1.1 1.1-2.2 1.1-2.3-.1 0-2.1-.8-2.1-3.1zM14.6 6.2c.5-.6.9-1.5.8-2.4-.8 0-1.7.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.5 2.3-1.2z"/></svg></span>{{ __('landing.btn_ios') }}</a>
   <a class="btn btn-outline-d" href="https://play.google.com/store/apps/details?id=com.eshhun.logisticservice" target="_blank" rel="noopener"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M4.5 3.2v17.6c0 .4.4.6.7.4l14-8.8c.3-.2.3-.6 0-.8l-14-8.8c-.3-.2-.7 0-.7.4z"/></svg></span>{{ __('landing.btn_android') }}</a></div></div></div></div>
 

@@ -185,6 +185,7 @@ background:rgba(255,177,27,.14);color:var(--amber);margin-bottom:26px;border:1px
 .eh .articles{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0;background:var(--panel3)}
 .eh .articles-in{display:flex;align-items:center;justify-content:space-between;gap:30px}
 .eh .cta{padding:68px 0 76px}
+#download{scroll-margin-top:112px}
 .eh .cta-box{background:var(--amber);border-radius:32px;padding:56px 56px;color:#141414;position:relative;overflow:hidden}
 .eh .cta-box:after{content:"";position:absolute;right:-180px;top:-180px;width:460px;height:460px;border-radius:50%;
 background:linear-gradient(120deg,rgba(255,255,255,.18),rgba(255,255,255,0) 60%)}

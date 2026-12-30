@@ -232,7 +232,7 @@ a.footer-nav-link {
                   <a href="{{ request()->is('/') ? '#ourvalue' : '/#ourvalue' }}" class="nav-link">{{ __('landing.nav_value') }}</a>
                 </li>
                 <li class="nav-item-wrapper button-mobile">
-                  <a href="https://www.apple.com/app-store/" target="_blank" class="button-primary header-button mobile w-button">{{ __('landing.btn_download') }}</a>
+                  <a href="{{ request()->is('/') ? '#download' : '/#download' }}" class="button-primary header-button mobile w-button">{{ __('landing.btn_download') }}</a>
                 </li>
               </ul>
             </nav>
@@ -325,7 +325,7 @@ a.footer-nav-link {
               <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/></svg>
             </button>
             @endif
-            <a href="https://www.apple.com/app-store/" target="_blank" class="button-primary header-button w-button">{{ __('landing.btn_download') }}</a>
+            <a href="{{ request()->is('/') ? '#download' : '/#download' }}" class="button-primary header-button w-button">{{ __('landing.btn_download') }}</a>
             <div class="menu-button w-nav-button">
               <div class="header-menu-button-icon-wrapper">
                 <div class="icon-wrapper">
@@ -388,5 +388,30 @@ a.footer-nav-link {
  
   <script src="https://d3e54v103j8qbb.cloudfront.net/js/jquery-3.5.1.min.dc5e7f18c8.js?site=669d03ee528b4418657659c2" type="text/javascript" integrity="sha256-9/aliU8dGd2tb6OSsuzixeV4y/faTqgFtohetphbbj0=" crossorigin="anonymous"></script>
   <script src="{{asset('landing/js/webflow.js')}}" type="text/javascript"></script>
+  <script>
+  /* header download button: go to the download section with the sticky header offset,
+     and close the mobile menu first when it is open */
+  (function () {
+    function scrollToEl(el) {
+      var m = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+      var top = el.getBoundingClientRect().top + window.pageYOffset - m;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href*="#download"]') : null;
+      if (!a) return;
+      var id = (a.getAttribute('href') || '').split('#')[1];
+      var target = id ? document.getElementById(id) : null;
+      if (!target) return;
+      var open = document.querySelector('.menu-button.w-nav-button.w--open');
+      e.preventDefault();
+      e.stopPropagation();
+      if (open) open.click();
+      if (history.replaceState) history.replaceState(null, '', '#' + id);
+      setTimeout(function () { scrollToEl(target); }, open ? 500 : 0);
+      setTimeout(function () { scrollToEl(target); }, open ? 1400 : 500);
+    }, true);
+  })();
+  </script>
 </body>
 </html>
