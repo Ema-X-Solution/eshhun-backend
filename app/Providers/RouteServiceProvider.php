@@ -60,9 +60,22 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
         });
 
+        // The fixed-OTP review and test accounts are used repeatedly during store
+        // review and manual testing, so they skip the per-phone and per-IP ceilings.
+        // The check lives here so it follows app.review_mode. Every bypass use is
+        // logged in the OTP controllers.
+        $isReviewPhone = function (Request $request) {
+            return config('app.review_mode') === true
+                && in_array((string) $request->input('contact_number'), ['98009800', '10001000'], true);
+        };
+
         // OTP sending is limited per phone number, with a looser per-IP ceiling.
-        RateLimiter::for('otp-send', function (Request $request) {
+        RateLimiter::for('otp-send', function (Request $request) use ($isReviewPhone) {
             $phone = (string) $request->input('contact_number');
+
+            if ($isReviewPhone($request)) {
+                return Limit::perMinutes(1, 600)->by('otp-send:review:' . $phone);
+            }
 
             return [
                 Limit::perMinutes(10, 3)->by('otp-send:phone:' . ($phone !== '' ? $phone : $request->ip())),
@@ -71,8 +84,12 @@ class RouteServiceProvider extends ServiceProvider
         });
 
         // OTP checking is limited per phone number so a code cannot be brute forced.
-        RateLimiter::for('otp-verify', function (Request $request) {
+        RateLimiter::for('otp-verify', function (Request $request) use ($isReviewPhone) {
             $phone = (string) $request->input('contact_number');
+
+            if ($isReviewPhone($request)) {
+                return Limit::perMinutes(1, 600)->by('otp-verify:review:' . $phone);
+            }
 
             return Limit::perMinutes(10, 5)->by('otp-verify:phone:' . ($phone !== '' ? $phone : $request->ip()));
         });
