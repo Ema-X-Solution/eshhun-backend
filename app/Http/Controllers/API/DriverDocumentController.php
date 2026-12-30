@@ -13,9 +13,15 @@ class DriverDocumentController extends Controller
     {
         $driver_document = DriverDocument::myDocument();
 
-        $driver_document->when(request('driver_id'), function ($q) {
-            return $q->where('driver_id', request('driver_id'));
-        });
+        // The list is already limited to the signed in driver by myDocument();
+        // only staff may point it at another driver.
+        $user = auth()->user();
+        $is_staff = $user != null && ($user->hasRole('admin')
+            || $user->hasRole('demo_admin') || $user->hasRole('fleet'));
+
+        if ($is_staff && request('driver_id')) {
+            $driver_document->where('driver_id', request('driver_id'));
+        }
         
         //return request('driver_id');
         

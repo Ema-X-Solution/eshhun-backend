@@ -46,7 +46,11 @@ class DriverDocumentController extends Controller
         $data = $request->all();
         $data['expire_date'] = request('expire_date')!= null ? date('Y-m-d',strtotime(request('expire_date'))) : null;
         $data['is_verified'] = request('is_verified') != null ? request('is_verified') : 0;
-        $data['driver_id'] = request('driver_id') == null && auth()->user()->hasRole('driver') ? auth()->user()->id : request('driver_id');
+        // Only staff may create a document for another driver; everyone else
+        // can only ever attach one to their own account.
+        $user = auth()->user();
+        $is_staff = $user->hasRole('admin') || $user->hasRole('demo_admin') || $user->hasRole('fleet');
+        $data['driver_id'] = $is_staff ? request('driver_id') : $user->id;
         $driver_document = DriverDocument::create($data);
 
         uploadMediaFile($driver_document,$request->driver_document, 'driver_document');

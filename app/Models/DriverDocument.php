@@ -54,18 +54,25 @@ class DriverDocument extends Model implements HasMedia
     public function scopeMyDocument($query)
     {
         $user = auth()->user();
-        if($user->hasRole('admin') || $user->hasRole('demo_admin')) {
-            $query =  $query;
+
+        // No signed in user, no documents. The old version fell through to the
+        // unfiltered query whenever the account held none of the roles below,
+        // which is how a brand new driver was shown every other driver's
+        // documents.
+        if ($user == null) {
+            return $query->whereRaw('1 = 0');
         }
 
-        if($user->hasRole('driver')) {
-            $query = $query->where('driver_id', $user->id);
-        }
-        
-        if($user->hasRole('fleet')) {
-            return $query->whereHas('driver',function ($q) use($user) {
+        if($user->hasRole('admin') || $user->hasRole('demo_admin')) {
+            // Admins see every driver's documents.
+        } elseif ($user->hasRole('fleet')) {
+            $query->whereHas('driver',function ($q) use($user) {
                 $q->where('fleet_id',$user->id);
             });
+        } else {
+            // Every other account only ever sees its own rows, whether or not
+            // the driver role has been assigned yet.
+            $query->where('driver_id', $user->id);
         }
 
         return $query->whereHas('document', function ($q) {
