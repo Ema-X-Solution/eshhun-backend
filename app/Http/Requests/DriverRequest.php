@@ -29,6 +29,14 @@ class DriverRequest extends FormRequest
     {
         $route = $this->route();
         $user_id = ($route && $route->hasParameter('driver')) ? $route->parameter('driver') : null;
+
+        // On the API the record being written is the authenticated account
+        // (driver-register completes the user the token belongs to); that route
+        // has no {driver} parameter, so take the id from the token.
+        if (!$user_id && $this->is('api/*') && $this->user()) {
+            $user_id = $this->user()->id;
+        }
+
         $ignore = $user_id ? ',' . $user_id : '';
 
         // The unique index on users stops a duplicate at the database, which
