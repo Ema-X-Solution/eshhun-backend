@@ -36,6 +36,18 @@ class DriverDocumentController extends Controller
     }
 
     /**
+     * Staff accounts work on every driver's documents; everyone else may only
+     * touch their own.
+     */
+    private function isDocumentStaff()
+    {
+        $user = auth()->user();
+
+        return $user != null && ($user->hasRole('admin')
+            || $user->hasRole('demo_admin') || $user->hasRole('fleet'));
+    }
+
+    /**
      * Store a newly created resource in storage.
      *
      * @param  \Illuminate\Http\Request  $request
@@ -48,9 +60,7 @@ class DriverDocumentController extends Controller
         $data['is_verified'] = request('is_verified') != null ? request('is_verified') : 0;
         // Only staff may create a document for another driver; everyone else
         // can only ever attach one to their own account.
-        $user = auth()->user();
-        $is_staff = $user->hasRole('admin') || $user->hasRole('demo_admin') || $user->hasRole('fleet');
-        $data['driver_id'] = $is_staff ? request('driver_id') : $user->id;
+        $data['driver_id'] = $this->isDocumentStaff() ? request('driver_id') : auth()->id();
         $driver_document = DriverDocument::create($data);
 
         uploadMediaFile($driver_document,$request->driver_document, 'driver_document');
@@ -147,6 +157,15 @@ class DriverDocumentController extends Controller
 
             return redirect()->route('driverdocument.index')->withErrors($message);
         }
+        // A driver calling the API may only edit their own document row. Staff
+        // accounts and the panel's web routes are unaffected.
+        if (request()->is('api/*') && !$this->isDocumentStaff()
+            && $driver_document->driver_id != auth()->id()) {
+            $message = __('message.not_found_entry', ['name' => __('message.driver_document')]);
+
+            return json_message_response($message);
+        }
+
         $old_is_verified = $driver_document->is_verified;
         // DriverDocument data...
         $driver_document->fill($request->all())->update();
@@ -221,6 +240,14 @@ class DriverDocumentController extends Controller
         $driver_document = DriverDocument::find($id);
         $status = 'errors';
         $message = __('message.not_found_entry', ['name' => __('message.driver_document')]);
+
+        // A driver calling the API may only delete their own document row; to
+        // anyone else the row simply is not there.
+        if ($driver_document != '' && request()->is('api/*')
+            && !$this->isDocumentStaff()
+            && $driver_document->driver_id != auth()->id()) {
+            $driver_document = null;
+        }
 
         if($driver_document != '') {
             $driver_document->delete();
