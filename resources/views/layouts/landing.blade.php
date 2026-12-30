@@ -2,7 +2,7 @@
   // legal pages own their language by URL; the landing page follows the session
   $isLegal = request()->is('privacy-policy') || request()->is('privacy-policy/ar') || request()->is('terms-condition') || request()->is('terms-condition/ar');
   $isArLegal = request()->is('privacy-policy/ar') || request()->is('terms-condition/ar');
-  if ($isLegal) { app()->setLocale($isArLegal ? 'ar' : 'en'); }
+  if ($isLegal) { app()->setLocale($isArLegal ? 'ar' : 'en'); session(['locale' => $isArLegal ? 'ar' : 'en']); }
   $loc = app()->getLocale() === 'ar' ? 'ar' : 'en';
   $isArPage = $loc === 'ar';
   $onPrivacy = request()->is('privacy-policy') || request()->is('privacy-policy/ar');
@@ -357,10 +357,10 @@ a.footer-nav-link {
                 <div class="footer-menu-content">
                   <ul role="list" class="footer-nav w-list-unstyled">
                     <li class="footer-nav-item">
-                      <a href="/privacy-policy" aria-current="page" class="footer-nav-link w--current">{{ __('landing.footer_privacy') }}</a>
+                      <a href="{{ $loc === 'ar' ? '/privacy-policy/ar' : '/privacy-policy' }}" aria-current="page" class="footer-nav-link w--current">{{ __('landing.footer_privacy') }}</a>
                     </li>
                     <li class="footer-nav-item">
-                      <a href="/terms-condition" class="footer-nav-link">{{ __('landing.footer_terms') }}</a>
+                      <a href="{{ $loc === 'ar' ? '/terms-condition/ar' : '/terms-condition' }}" class="footer-nav-link">{{ __('landing.footer_terms') }}</a>
                     </li>
                    
                   </ul>
