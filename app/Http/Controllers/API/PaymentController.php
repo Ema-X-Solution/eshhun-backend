@@ -117,13 +117,18 @@ class PaymentController extends Controller
         
     // }
     
-    // private $working_key = '173FA59AF1841546360FB17076D2B2E0'; // your key
-    // private $access_code = 'AVJG00ME62CG76GJGC'; // your access code
-    // private $merchant_id = '4013'; // your merchant id
-    
-    private $working_key = 'A4466A7EF82AA5625F75E66FBB00E733'; // your key
-    private $access_code = 'AVFA00NB22AU72AFUA'; // your access code
-    private $merchant_id = '517'; // your merchant id
+    // Bank Muscat SmartPay credentials. The values live in .env and are read
+    // through config/services.php, never committed to the repository.
+    private $working_key;
+    private $access_code;
+    private $merchant_id;
+
+    public function __construct()
+    {
+        $this->working_key = config('services.bankmuscat.working_key');
+        $this->access_code = config('services.bankmuscat.access_code');
+        $this->merchant_id = config('services.bankmuscat.merchant_id');
+    }
 
     private function encrypt($plainText, $key)
     {

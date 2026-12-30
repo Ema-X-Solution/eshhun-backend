@@ -47,4 +47,13 @@ return [
     'fcm' => [
         'key' => env('FIREBASE_SERVER_KEY')
     ],
+
+    /*
+     * Bank Muscat SmartPay merchant credentials
+     */
+    'bankmuscat' => [
+        'working_key' => env('BANKMUSCAT_WORKING_KEY'),
+        'access_code' => env('BANKMUSCAT_ACCESS_CODE'),
+        'merchant_id' => env('BANKMUSCAT_MERCHANT_ID'),
+    ],
 ];
