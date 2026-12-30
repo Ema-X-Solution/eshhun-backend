@@ -432,9 +432,11 @@ class UserController extends Controller
 
     public function driverRegister(DriverRequest $request)
     {
+        // The phone and OTP flow already created the account before this screen,
+        // so a password is optional here and only stored when one is sent.
         $validator = Validator::make($request->all(), [
             'contact_number' => 'required|max:20',
-            'password' => 'required_without:id|string|min:6',
+            'password' => 'nullable|string|min:6',
             'email' => 'nullable|email',
             'first_name' => 'nullable|string',
             'last_name' => 'nullable|string',
