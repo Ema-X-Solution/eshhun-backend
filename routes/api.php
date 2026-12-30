@@ -131,6 +131,7 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
 
     Route::post('earning-list', [ API\PaymentController::class, 'DriverEarningList'] );
     
+    Route::get('profile', [ API\UserController::class, 'profile']);
     Route::post('update-profile', [ API\UserController::class, 'updateProfile']);
     Route::post('change-password',[ API\UserController::class, 'changePassword']);
     Route::post('update-user-status', [ API\UserController::class, 'updateUserStatus']);

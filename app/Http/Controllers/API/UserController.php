@@ -683,6 +683,45 @@ class UserController extends Controller
     //     return json_custom_response( $response );
     // }
     
+    /**
+     * The signed-in user's own profile.
+     *
+     * This is the read side of update-profile: the app opens the profile and
+     * the bank screens with this call instead of keeping its own copy of the
+     * account. The account comes from the token, never from the request, and
+     * the driver payload already carries the bank account.
+     */
+    public function profile(Request $request)
+    {
+        $user = Auth::user();
+
+        if ($user === null) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => [
+                    'message' => 'Unauthenticated',
+                ],
+                'error_description_key' => 'unauthenticated',
+                'error_description' => 'User is not authenticated',
+            ], 401);
+        }
+
+        $user->load(['userDetail', 'userBankAccount']);
+
+        $user_resource = $user->user_type === 'driver'
+            ? new DriverResource($user)
+            : new UserResource($user);
+
+        return json_custom_response([
+            'is_succeeded' => true,
+            'response_data' => [
+                'user' => $user_resource,
+            ],
+            'error_description_key' => null,
+            'error_description' => null,
+        ]);
+    }
+
     public function updateProfile(Request $request)
     {
         // A profile update only ever touches the authenticated account.
@@ -1119,44 +1158,50 @@ class UserController extends Controller
 
         $before = DB::table('user_bank_accounts')->where('user_id', $user_id)->first();
 
-        $updated = DB::table('user_bank_accounts')
-        ->where('user_id', $user_id)
-        ->update([
+        $values = [
             'bank_name' => $request->bank_name,
             'bank_code' => $request->bank_code,
             'account_holder_name' => $request->account_holder_name,
             'account_number' => $request->account_number,
-            'updated_at' => now(), // optional: timestamp update
+            'updated_at' => now(),
+        ];
+
+        // A driver who has never saved bank details has no row yet, and the
+        // old code only ever ran an UPDATE, so the first save reported
+        // "No changes made or account not found" and nothing was stored.
+        if ($before) {
+            DB::table('user_bank_accounts')->where('user_id', $user_id)->update($values);
+        } else {
+            DB::table('user_bank_accounts')->insert($values + [
+                'user_id' => $user_id,
+                'created_at' => now(),
+            ]);
+        }
+
+        // Re-saving the same details is a success too. MySQL reports zero
+        // affected rows when nothing changed, which used to come back as an
+        // error even though the stored account was exactly what was asked for.
+        \Log::info('bank account changed', [
+            'user_id' => $user_id,
+            'changed_by' => $current_user->id,
+            'had_account_before' => $before ? true : false,
+            'previous_bank_name' => $before->bank_name ?? null,
+            'new_bank_name' => $request->bank_name,
+            'new_account_last4' => substr(preg_replace('/\D/', '', (string) $request->account_number), -4),
+            'ip' => $request->ip(),
         ]);
 
-        // 3. Return response
-        if ($updated) {
-            \Log::info('bank account changed', [
-                'user_id' => $user_id,
-                'changed_by' => $current_user->id,
-                'had_account_before' => $before ? true : false,
-                'previous_bank_name' => $before->bank_name ?? null,
-                'new_bank_name' => $request->bank_name,
-                'new_account_last4' => substr(preg_replace('/\D/', '', (string) $request->account_number), -4),
-                'ip' => $request->ip(),
-            ]);
+        $saved = DB::table('user_bank_accounts')->where('user_id', $user_id)->first();
 
-            return response()->json([
-                'is_succeeded' => true,
-                'response_data' => [
-                    'message' => 'Bank account updated successfully',
-                ],
-                'error_description_key' => null,
-                'error_description' => null,
-            ], 200);
-        } else {
-            return response()->json([
-                'is_succeeded' => false,
-                'response_data' => null,
-                'error_description_key' => 'update_failed',
-                'error_description' => 'No changes made or account not found.',
-            ], 400);
-        }
+        return response()->json([
+            'is_succeeded' => true,
+            'response_data' => [
+                'message' => 'Bank account updated successfully',
+                'bank' => $saved,
+            ],
+            'error_description_key' => null,
+            'error_description' => null,
+        ], 200);
     }
     
     
