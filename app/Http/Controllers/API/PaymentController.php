@@ -171,6 +171,17 @@ class PaymentController extends Controller
                 'error_description' => 'Ride request not found.'
             ], 404);
         }
+
+        // Only the rider who booked the ride may start a payment for it.
+        $current_user = auth()->user();
+        if (!$current_user || (int) $rideRequest->rider_id !== (int) $current_user->id) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => null,
+                'error_description_key' => 'FORBIDDEN',
+                'error_description' => 'You are not allowed to pay for this ride request.'
+            ], 403);
+        }
     
         // Generate TID and Order ID
         $tid = now()->timestamp . rand(1000, 9999);
@@ -598,6 +609,29 @@ class PaymentController extends Controller
     
     public function getPaymentDetails($ride_request_id)
     {
+        $current_user = auth()->user();
+        $ride = DB::table('ride_requests')->where('id', $ride_request_id)->first();
+
+        if (!$ride) {
+            return response()->json([
+                'status' => false,
+                'message' => 'No payment records found for this ride_request_id.'
+            ], 404);
+        }
+
+        $is_party = $current_user
+            && ((int) $ride->rider_id === (int) $current_user->id
+                || (!empty($ride->driver_id) && (int) $ride->driver_id === (int) $current_user->id));
+
+        if (!$is_party) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => null,
+                'error_description_key' => 'FORBIDDEN',
+                'error_description' => 'You are not allowed to view this payment.'
+            ], 403);
+        }
+
         $payments = DB::table('payments')
             ->where('ride_request_id', $ride_request_id)
             ->get();

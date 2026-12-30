@@ -658,6 +658,21 @@ class RideRequestController extends Controller
                 'error_description' => 'Ride not found or cannot be canceled',
             ], 400);
         }
+
+        // Only the rider who booked the ride, or the driver assigned to it, may cancel it.
+        $current_user = auth()->user();
+        $is_party = $current_user
+            && ((int) $ride->rider_id === (int) $current_user->id
+                || (!empty($ride->driver_id) && (int) $ride->driver_id === (int) $current_user->id));
+
+        if (!$is_party) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => null,
+                'error_description_key' => 'FORBIDDEN',
+                'error_description' => 'You are not allowed to cancel this ride request.',
+            ], 403);
+        }
     
         // 2️⃣ Update status
         DB::table('ride_requests')

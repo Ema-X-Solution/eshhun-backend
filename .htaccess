@@ -3,7 +3,24 @@
         Options -MultiViews -Indexes
     </IfModule>
 
+    Options -Indexes
+
     RewriteEngine On
+
+    # ---- Block sensitive files and folders from the web ----
+    # Environment and git
+    RewriteRule (^|/)\.env(\..*)?$ - [F,L]
+    RewriteRule (^|/)\.git(/|$) - [F,L]
+    RewriteRule (^|/)\.(htaccess|htaccesse|editorconfig|gitattributes|gitignore)$ - [F,L]
+
+    # Dependency, build and server files
+    RewriteRule (^|/)(composer\.(json|lock)|package(-lock)?\.json|mix-manifest\.json|phpunit\.xml|web\.config|server\.php|artisan)$ - [F,L]
+    RewriteRule (^|/)(error_log|default\.php|licelic\.c|firebase_credentials\.json)$ - [F,L]
+
+    # Archives, logs, dumps and backups
+    RewriteRule \.(log|zip|sql|bak|sh|ini|yml|yaml)$ - [F,L]
+    RewriteRule (^|/)storage/logs(/|$) - [F,L]
+    RewriteRule (^|/)storage/framework(/|$) - [F,L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

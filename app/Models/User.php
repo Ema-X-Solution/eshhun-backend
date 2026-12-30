@@ -32,6 +32,7 @@ class User extends Authenticatable implements HasMedia
     protected $hidden = [
         'password',
         'remember_token',
+        'otp',
     ];
 
     /**

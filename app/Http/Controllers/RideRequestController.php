@@ -9,6 +9,7 @@ use App\Http\Requests\RideRequestRequest;
 use App\Models\Coupon;
 use App\Models\Payment;
 use App\Models\Service;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use App\Traits\PaymentTrait;
 use App\Traits\RideRequestTrait;
@@ -209,7 +210,55 @@ class RideRequestController extends Controller
         }
 
         if( request()->has('is_accept') && request('is_accept') == 1 ) {
-            $riderequest->driver_id = request('driver_id');
+            $actor = auth()->user();
+            $isAdmin = $actor && method_exists($actor, 'hasRole') && $actor->hasRole('admin');
+
+            // The accepting driver is the authenticated driver, never a client-supplied id.
+            // An admin may still accept on behalf of a driver from the panel.
+            $driverId = $isAdmin ? request('driver_id') : ($actor ? $actor->id : null);
+            $driver = $driverId ? User::find($driverId) : null;
+
+            if (!$driver) {
+                return response()->json([
+                    'is_succeeded' => false,
+                    'response_data' => [
+                        'message' => 'Driver not found'
+                    ],
+                    'error_description_key' => 'INVALID_DRIVER',
+                    'error_description' => 'The accepting driver could not be resolved.'
+                ], 403);
+            }
+
+            if (!$isAdmin) {
+                if ($driver->user_type !== 'driver' || !$driver->is_verified_driver) {
+                    return response()->json([
+                        'is_succeeded' => false,
+                        'response_data' => [
+                            'message' => 'Driver is not verified'
+                        ],
+                        'error_description_key' => 'DRIVER_NOT_VERIFIED',
+                        'error_description' => 'Only a verified driver can accept a ride request.'
+                    ], 403);
+                }
+
+                if ($driver->is_available !== null && (int) $driver->is_available === 0) {
+                    Log::warning('riderequest-respond blocked: driver not available', [
+                        'driver_id' => $driver->id,
+                        'ride_request_id' => $riderequest->id,
+                    ]);
+
+                    return response()->json([
+                        'is_succeeded' => false,
+                        'response_data' => [
+                            'message' => 'Driver is not available'
+                        ],
+                        'error_description_key' => 'DRIVER_NOT_AVAILABLE',
+                        'error_description' => 'Set the driver as available before accepting a ride request.'
+                    ], 400);
+                }
+            }
+
+            $riderequest->driver_id = $driverId;
             $riderequest->status = 'accepted';
             $riderequest->max_time_for_find_driver_for_ride_request = 0;
             $riderequest->otp = rand(1000, 9999);

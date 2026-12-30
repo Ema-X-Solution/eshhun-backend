@@ -18,7 +18,6 @@ use App\Http\Controllers\API;
 Route::get('/test',[API\AllController::class, 'test']);
 Route::get('get/wallet',[API\AllController::class, 'getWallet']);
 
-Route::get('cancel/riderequest/{id}', [ API\RideRequestController::class, 'cancelRide' ] );
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
@@ -41,10 +40,7 @@ Route::post('driver-register',[API\UserController::class, 'driverRegister']);
 Route::post('login',[API\UserController::class,'login']);
 Route::post('forget-password',[ API\UserController::class,'forgetPassword']);
 Route::post('social-login',[ API\UserController::class, 'socialLogin' ]);
-Route::get('user-list',[API\UserController::class, 'userList']);
-Route::get('user-detail',[API\UserController::class, 'userDetail']);
 
-Route::get('otp/{phone}', [ API\UserController::class, 'getOtp' ] );
 
 Route::get('riderequest/list/{id}', [ API\RideRequestController::class, 'getRide' ] );
 //Route::post('update-profile', [ API\UserController::class, 'updateProfile']);
@@ -68,14 +64,16 @@ Route::get('near-by-driver',[ App\Http\Controllers\HomeController::class, 'drive
 
 //need middleware in future
 
-Route::get('/payment/details/{ride_request_id}', [API\PaymentController::class, 'getPaymentDetails']);
 
-Route::get('save-payment/{id}', [ API\PaymentController::class, 'paymentSave'] );
 Route::match(['get', 'post'],'payment/successful-payment/{id}', [API\PaymentController::class, 'handleSuccessfulPayment'])->name('api.payment.successful-payment');
 Route::get('payment/cancelled-payment', [API\PaymentController::class, 'handleCancelledPayment'])->name('api.payment.cancelled-payment');
 
 
 Route::group(['middleware' => ['auth:sanctum']], function () {
+    Route::get('cancel/riderequest/{id}', [ API\RideRequestController::class, 'cancelRide' ] );
+    Route::get('/payment/details/{ride_request_id}', [API\PaymentController::class, 'getPaymentDetails']);
+    Route::get('save-payment/{id}', [ API\PaymentController::class, 'paymentSave'] );
+
     Route::post('check/driver',[API\UserController::class, 'driverCheck']);
 
     Route::post('send-sms',[API\UserController::class, 'sendSms']);

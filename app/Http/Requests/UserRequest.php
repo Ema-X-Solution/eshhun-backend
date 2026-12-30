@@ -33,7 +33,7 @@ class UserRequest extends FormRequest
             'username'  => 'nullable|unique:users,username,'.$user_id,
             'email'     => 'required|email|unique:users,email,'.$user_id,
             'contact_number' => 'required|max:20|unique:users,contact_number,'.$user_id,
-            'user_type' => 'nullable|in:rider,driver,admin',
+            'user_type' => 'nullable|in:rider,driver',
             'first_name' => 'nullable|string|max:255',
             'last_name' => 'nullable|string|max:255',
         ];

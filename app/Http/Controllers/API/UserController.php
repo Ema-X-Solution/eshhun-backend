@@ -72,25 +72,6 @@ class UserController extends Controller
         ]);
     }
     
-    public function getOtp($phone)
-    {
-         $user = DB::table('users')->where('contact_number', $phone)->first();
-
-            if (!$user) {
-                return response()->json(['message' => 'User not found'], 404);
-            }
-        
-            $tokens = DB::table('user_fcm_tokens')
-                ->where('user_id', $user->id)
-                ->select('token', 'device_id')
-                ->get();
-        
-            return response()->json([
-                'otp' => $user->otp,
-                'tokens' => $tokens
-            ]);
-    }
-
     public function sendSms(Request $request)
     {
         $request->validate([
@@ -166,7 +147,6 @@ class UserController extends Controller
             return response()->json([
                 'is_succeeded' => true,
                 'response_data' => [
-                    'otp' => $user->otp,
                     'user' => $userStatus,
                     'SID' => [
                         'success' => true,
@@ -185,7 +165,6 @@ class UserController extends Controller
             return response()->json([
                 'is_succeeded' => true,
                 'response_data' => [
-                    'otp' => $user->otp,
                     'user' => $userStatus,
                     'SID' => $sid
                 ],
@@ -333,7 +312,6 @@ class UserController extends Controller
         $token = $user->createToken('authToken')->plainTextToken;
 
         $userData = $user->toArray();
-        $userData['otp'] = (string) $userData['otp'];
     
         return response()->json([
             'is_succeeded' => true,
@@ -353,23 +331,35 @@ class UserController extends Controller
     {
         $input = $request->all();
         $password = $input['password'];
-        $input['user_type'] = isset($input['user_type']) ? $input['user_type'] : 'rider';
-        $input['password'] = Hash::make($password);
-        $input['status'] = $input['status'] ?? (in_array($input['user_type'], ['driver']) ? 'pending' : 'active');
-        $input['username'] = $input['username'] ?? ($input['email'] ?? $input['contact_number']);
-        $input['display_name'] = trim(($input['first_name'] ?? '') . ' ' . ($input['last_name'] ?? ''));
-        if ($input['display_name'] === '') {
-            $input['display_name'] = $input['username'];
+
+        // Public registration only ever creates a rider. Drivers go through
+        // driver-register after OTP verification; admins only from the panel.
+        $userType = 'rider';
+
+        $payload = [
+            'first_name'     => $input['first_name'] ?? null,
+            'last_name'      => $input['last_name'] ?? null,
+            'email'          => $input['email'] ?? null,
+            'contact_number' => $input['contact_number'] ?? null,
+            'username'       => $input['username'] ?? ($input['email'] ?? ($input['contact_number'] ?? null)),
+            'password'       => Hash::make($password),
+            'user_type'      => $userType,
+            'status'         => 'active',
+        ];
+
+        $payload['display_name'] = trim(($payload['first_name'] ?? '') . ' ' . ($payload['last_name'] ?? ''));
+        if ($payload['display_name'] === '') {
+            $payload['display_name'] = $payload['username'];
         }
 
-        $user = User::create($input);
-        $user->assignRole($input['user_type']);
+        $user = User::create($payload);
+        $user->assignRole($userType);
 
         if ($request->has('user_detail') && $request->user_detail != null) {
             $user->userDetail()->create($request->user_detail);
         }
 
-        if (in_array($input['user_type'], ['driver']) && $user->userWallet()->doesntExist()) {
+        if ($userType === 'driver' && $user->userWallet()->doesntExist()) {
             $user->userWallet()->create(['total_amount' => 0]);
         }
 
@@ -382,7 +372,7 @@ class UserController extends Controller
 
         return response()->json([
             'is_succeeded' => true,
-            'message' => __('message.save_form', ['form' => __('message.'.$input['user_type'])]),
+            'message' => __('message.save_form', ['form' => __('message.'.$userType)]),
             'response_data' => [
                 'user' => $user,
                 'profile_image' => $profile_image,
@@ -556,89 +546,6 @@ class UserController extends Controller
         }
     }
 
-    public function userList(Request $request)
-    {
-        $user_type = isset($request['user_type']) ? $request['user_type'] : 'rider';
-        
-        $user_list = User::query();
-        
-        $user_list->when(request('user_type'), function ($q) use($user_type) {
-            return $q->where('user_type', $user_type);
-        });
-
-        $user_list->when(request('fleet_id'), function ($q) {
-            return $q->where('fleet_id', request('fleet_id'));
-        });
-
-        if( $request->has('is_online') && isset($request->is_online) )
-        {
-            $user_list = $user_list->where('is_online',request('is_online'));
-        }
-        
-        if( $request->has('status') && isset($request->status) )
-        {
-            $user_list = $user_list->where('status',request('status'));
-        }
-
-        $per_page = config('constant.PER_PAGE_LIMIT');
-        if( $request->has('per_page') && !empty($request->per_page))
-        {
-            if(is_numeric($request->per_page)){
-                $per_page = $request->per_page;
-            }
-            if($request->per_page == -1 ){
-                $per_page = $user_list->count();
-            }
-        }
-        
-        $user_list = $user_list->paginate($per_page);
-
-        if( $user_type == 'driver' ) {
-            $items = DriverResource::collection($user_list);
-        } else {
-            $items = UserResource::collection($user_list);
-        }
-
-        $response = [
-            'pagination' => json_pagination_response($items),
-            'data' => $items,
-        ];
-        
-        return json_custom_response($response);
-    }
-
-    public function userDetail(Request $request)
-    {
-        $id = $request->id;
-
-        $user = User::where('id',$id)->first();
-        if(empty($user))
-        {
-            $message = __('message.user_not_found');
-            return json_message_response($message,400);   
-        }
-
-        $response = [
-            'data' => null,
-        ];
-        if( $user->user_type == 'driver') {
-            $user_detail = new DriverResource($user);
-
-            $response = [
-                'data' => $user_detail,
-                'required_document' => driver_required_document($user),
-            ];
-        } else {
-            $user_detail = new UserResource($user);
-            $response = [
-                'data' => $user_detail
-            ];
-        }
-
-        return json_custom_response($response);
-
-    }
-
     public function changePassword(Request $request){
         $user = User::where('id',Auth::user()->id)->first();
 
@@ -723,11 +630,8 @@ class UserController extends Controller
     
     public function updateProfile(Request $request)
     {
-        // Get the authenticated user or the user by ID if provided
+        // A profile update only ever touches the authenticated account.
         $user = Auth::user();
-        if ($request->has('id') && !empty($request->id)) {
-            $user = User::find($request->id);
-        }
     
         // If the user is not found, return a 'no record found' response
         if ($user === null) {
@@ -752,7 +656,11 @@ class UserController extends Controller
         $user->fill($data)->save();
     
         // Update user fields
-        $user->fill($request->except(['profile_image', 'user_detail', 'user_bank_account']))->save();
+        $user->fill($request->except([
+            'profile_image', 'user_detail', 'user_bank_account',
+            'id', 'user_type', 'status', 'is_verified_driver',
+            'service_id', 'fleet_id', 'password', 'otp', 'email_verified_at',
+        ]))->save();
     
         // Handle profile image upload
         if ($request->hasFile('profile_image')) {
@@ -935,7 +843,8 @@ class UserController extends Controller
 
     public function updateUserStatus(Request $request)
     {
-        $user_id = $request->id ?? auth()->user()->id;
+        // A user may only change their own status/availability/location.
+        $user_id = auth()->id();
         
         $user = User::where('id',$user_id)->first();
 
