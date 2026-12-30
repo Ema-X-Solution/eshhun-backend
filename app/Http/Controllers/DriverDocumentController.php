@@ -183,8 +183,15 @@ class DriverDocumentController extends Controller
         }
 
         $old_is_verified = $driver_document->is_verified;
+
+        // A driver can never approve their own documents or move them onto
+        // another account: those two fields are staff only.
+        $fillable = $this->isDocumentStaff()
+            ? $request->all()
+            : $request->except(['is_verified', 'driver_id']);
+
         // DriverDocument data...
-        $driver_document->fill($request->all())->update();
+        $driver_document->fill($fillable)->update();
 
         if (isset($request->driver_document) && $request->driver_document != null) {
             $driver_document->clearMediaCollection('driver_document');
