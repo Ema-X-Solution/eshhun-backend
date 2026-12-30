@@ -32,6 +32,17 @@ class RideRequestController extends Controller
         //->where('status', 'completed')
         ;
 
+        // A user only ever lists their own rides. Admins may filter freely.
+        $current_user = auth()->user();
+        $is_admin = $current_user && method_exists($current_user, 'hasRole') && $current_user->hasRole('admin');
+
+        if (!$is_admin) {
+            $riderequest->where(function ($q) use ($current_user) {
+                $q->where('rider_id', $current_user->id)
+                    ->orWhere('driver_id', $current_user->id);
+            });
+        }
+
 
         $riderequest->when(request('service_id'), function ($q) {
             return $q->where('service_id', request('service_id'));
@@ -41,11 +52,11 @@ class RideRequestController extends Controller
             return $q->where('is_schedule', request('is_schedule'));
         });
 
-        $riderequest->when(request('rider_id'), function ($q) {
+        $riderequest->when($is_admin && request('rider_id'), function ($q) {
             return $q->where('rider_id',request('rider_id'));
         });
 
-        $riderequest->when(request('driver_id'), function ($query) {
+        $riderequest->when($is_admin && request('driver_id'), function ($query) {
             return $query->whereHas('driver',function ($q) {
                 $q->where('driver_id',request('driver_id'));
             });
@@ -658,6 +669,19 @@ class RideRequestController extends Controller
     
    public function getRide($id)
     {
+        // Only the driver himself may list his rides (admins may look up any driver).
+        $current_user = auth()->user();
+        $is_admin = $current_user && method_exists($current_user, 'hasRole') && $current_user->hasRole('admin');
+
+        if (!$is_admin && (int) $id !== (int) $current_user->id) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => null,
+                'error_description_key' => 'FORBIDDEN',
+                'error_description' => 'You are not allowed to list another driver\'s ride requests.',
+            ], 403);
+        }
+
         $rideRequests = DB::table('ride_requests')
             ->join('services as sub', 'ride_requests.sub_service_id', '=', 'sub.id')
             ->leftJoin('services as parent', 'sub.parent_id', '=', 'parent.id')

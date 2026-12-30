@@ -137,9 +137,20 @@ class UserController extends Controller
         }
 
         $userStatus = $user->verified_otp ? 'Old User' : 'New User';
+        // Review accounts keep the fixed code only while REVIEW_MODE is on.
+        // Every use is logged so the bypass can be audited.
         $reviewNumbers = ['98009800', '10001000'];
-        $isReviewAccount = in_array((string) $request->contact_number, $reviewNumbers, true);
+        $isReviewAccount = config('app.review_mode') === true
+            && in_array((string) $request->contact_number, $reviewNumbers, true);
         $otp = $isReviewAccount ? 1000 : rand(1000, 9999);
+
+        if ($isReviewAccount) {
+            \Log::info('review account OTP bypass used', [
+                'contact_number' => (string) $request->contact_number,
+                'ip' => $request->ip(),
+                'user_id' => $user->id,
+            ]);
+        }
         $user->otp = $otp;
         $user->save();
 
@@ -235,8 +246,16 @@ class UserController extends Controller
             ], 422);
         }
         
-        if(($request->otp == 1000 && $request->contact_number == 98009800) || ($request->otp == 1000 && $request->contact_number == 10001000)){
-            
+        $isReviewBypass = config('app.review_mode') === true
+            && $request->otp == 1000
+            && in_array((string) $request->contact_number, ['98009800', '10001000'], true);
+
+        if ($isReviewBypass) {
+            \Log::info('review account OTP bypass used on verify', [
+                'contact_number' => (string) $request->contact_number,
+                'ip' => $request->ip(),
+            ]);
+
             $user = User::where('contact_number', $request->contact_number)
             ->first();
             
@@ -1007,8 +1026,33 @@ class UserController extends Controller
     
     public function updateBank(Request $request)
     {
-         $updated = DB::table('user_bank_accounts')
-        ->where('user_id', $request->user_id)
+        $current_user = auth()->user();
+
+        // The account being changed is always the authenticated user's own.
+        $user_id = $current_user->id;
+
+        $validator = Validator::make($request->all(), [
+            'bank_name' => 'required|string|max:100',
+            'account_holder_name' => 'required|string|max:150',
+            'account_number' => 'required|string|max:40',
+            'bank_code' => 'nullable|string|max:50',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => [
+                    'message' => $validator->errors()->first()
+                ],
+                'error_description_key' => 'Validation error',
+                'error_description' => $validator->errors()->first(),
+            ], 422);
+        }
+
+        $before = DB::table('user_bank_accounts')->where('user_id', $user_id)->first();
+
+        $updated = DB::table('user_bank_accounts')
+        ->where('user_id', $user_id)
         ->update([
             'bank_name' => $request->bank_name,
             'bank_code' => $request->bank_code,
@@ -1019,6 +1063,16 @@ class UserController extends Controller
 
         // 3. Return response
         if ($updated) {
+            \Log::info('bank account changed', [
+                'user_id' => $user_id,
+                'changed_by' => $current_user->id,
+                'had_account_before' => $before ? true : false,
+                'previous_bank_name' => $before->bank_name ?? null,
+                'new_bank_name' => $request->bank_name,
+                'new_account_last4' => substr(preg_replace('/\D/', '', (string) $request->account_number), -4),
+                'ip' => $request->ip(),
+            ]);
+
             return response()->json([
                 'is_succeeded' => true,
                 'response_data' => [

@@ -59,5 +59,22 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
         });
+
+        // OTP sending is limited per phone number, with a looser per-IP ceiling.
+        RateLimiter::for('otp-send', function (Request $request) {
+            $phone = (string) $request->input('contact_number');
+
+            return [
+                Limit::perMinutes(10, 3)->by('otp-send:phone:' . ($phone !== '' ? $phone : $request->ip())),
+                Limit::perMinutes(10, 20)->by('otp-send:ip:' . $request->ip()),
+            ];
+        });
+
+        // OTP checking is limited per phone number so a code cannot be brute forced.
+        RateLimiter::for('otp-verify', function (Request $request) {
+            $phone = (string) $request->input('contact_number');
+
+            return Limit::perMinutes(10, 5)->by('otp-verify:phone:' . ($phone !== '' ? $phone : $request->ip()));
+        });
     }
 }

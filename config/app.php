@@ -30,6 +30,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Store review accounts
+    |--------------------------------------------------------------------------
+    |
+    | When true, the two store-review phone numbers accept the fixed OTP 1000.
+    | Keep it false in production and turn it on only while a store review is
+    | running. Every use of the bypass is written to the log.
+    |
+    */
+
+    'review_mode' => (bool) env('REVIEW_MODE', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------
     |
