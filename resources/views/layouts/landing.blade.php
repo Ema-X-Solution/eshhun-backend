@@ -142,7 +142,8 @@ a.footer-nav-link {
                 }
                 .footer-nav {
                     margin-bottom: 0;
-                    margin-left: 28px;
+                    margin-left: 0;
+                    margin-right: 0;
                     padding-right: 0;
                 }
                 .image.footer-nav-link-social-media-icon {  
