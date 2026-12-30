@@ -1,238 +1,317 @@
 @extends('layouts.landing')
-@section('content')
 
+@section('title', 'Eshhun - Effortless Transport & Logistics in Oman')
+@section('description', 'Eshhun is your all-in-one transportation and logistics app in Oman. Book a pick up, canter or lorry in seconds, track your shipment live, and pay easily from the app.')
+
+@push('head')
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<style>
+.eh *{box-sizing:border-box;margin:0;padding:0}
+html[data-theme="dark"]{
+--amber:#FFB11B;--r:20px;
+--bg:#0A0C10;--panel:#12161E;--panel2:#171C26;--panel3:rgba(255,255,255,.03);
+--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.14);
+--text:#EEF1F5;--muted:#98A2B3;--body:#A9B3C1;--nav:#C6CDD8;
+--navbg:rgba(10,12,16,.85);--heroA:rgba(255,177,27,.16);--heroB:rgba(90,120,255,.10);
+--grid:rgba(255,255,255,.045);
+--btnGhostBg:rgba(255,255,255,.04);--btnGhostLine:rgba(255,255,255,.16);--btnGhostText:#fff;
+--cardGrad:linear-gradient(180deg,var(--panel2),var(--panel));
+--field:#0E1218;--fieldLine:rgba(255,255,255,.12);--fieldText:#EEF1F5;--ph:#6B7686;
+--foot:#14171D;--footLine:rgba(255,255,255,.08);--footText:#C3C9D2;--footMuted:#8B939F;
+--shadow:0 30px 60px rgba(0,0,0,.45);
+--logo:var(--logo-dark)
+}
+[data-theme="light"]{
+--bg:#FFFFFF;--panel:#FFFFFF;--panel2:#FFFFFF;--panel3:#F6F7F9;
+--line:rgba(10,12,16,.10);--line2:rgba(10,12,16,.16);
+--text:#0B0E14;--muted:#5C6675;--body:#4C5563;--nav:#3B4351;
+--navbg:rgba(255,255,255,.88);--heroA:rgba(255,177,27,.22);--heroB:rgba(255,177,27,.06);
+--grid:rgba(10,12,16,.045);
+--btnGhostBg:#fff;--btnGhostLine:rgba(10,12,16,.16);--btnGhostText:#0B0E14;
+--cardGrad:linear-gradient(180deg,#fff,#fff);
+--field:#F7F8FA;--fieldLine:rgba(10,12,16,.14);--fieldText:#0B0E14;--ph:#8A93A1;
+--foot:#F4F5F8;--footLine:rgba(10,12,16,.08);--footText:#3B4351;--footMuted:#6B7484;
+--shadow:0 24px 50px rgba(10,12,16,.10)
+}
+html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+html[data-theme] body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;font-size:17px;line-height:1.6;overflow-x:hidden;transition:background .25s ease,color .25s ease}
+.eh img{display:block;max-width:100%}
+.eh a{color:inherit;text-decoration:none}
+.eh .wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 40px}
+.eh h1, .eh h2, .eh h3, .eh h4{font-family:'Space Grotesk',Inter,sans-serif;font-weight:600;letter-spacing:-.025em;line-height:1.05;color:var(--text)}
+.eh h2{font-size:clamp(30px,3.3vw,46px)}
+.eh .ic{width:22px;height:22px}.icf{width:16px;height:16px}
 
+/* nav */
+.eh .nav{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:var(--navbg);backdrop-filter:blur(12px)}
+.eh .nav-in{display:flex;align-items:center;gap:40px;height:84px}
+.eh .logo{height:38px;width:auto}
+.eh .nav .links{display:flex;gap:32px;font-size:14.5px;color:var(--nav);font-weight:500}
+.eh .nav .links a:hover{color:var(--text)}
+.eh .nav .right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.eh .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 24px;border-radius:12px;
+font-weight:600;font-size:15px;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;border:0;font-family:inherit}
+.eh .btn-amber{background:var(--amber);color:#131313;box-shadow:0 8px 24px rgba(255,177,27,.22)}
+.eh .btn-ghost{background:var(--btnGhostBg);color:var(--btnGhostText);border:1px solid var(--btnGhostLine)}
+.eh .btn-sm{height:44px;padding:0 20px;font-size:14px;border-radius:10px}
+.eh .btn-ic{display:flex;align-items:center}
+.eh .btnrow{display:flex;gap:12px;flex-wrap:wrap}
+.eh .tgl{width:44px;height:44px;border-radius:11px;border:1px solid var(--line2);background:var(--btnGhostBg);
+color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.eh .tgl svg{width:19px;height:19px}
+.eh .tgl .sun{display:none}
+[data-theme="light"] .tgl .sun{display:block}
+[data-theme="light"] .tgl .moon{display:none}
 
-<!-- Bootstrap CSS -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <!-- Leaflet CSS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+/* hero */
+.eh .hero{position:relative;overflow:hidden;padding:84px 0 92px}
+.eh .hero:before{content:"";position:absolute;inset:0;background:
+radial-gradient(760px 520px at 80% 38%,var(--heroA),transparent 68%),
+radial-gradient(600px 400px at 6% 0%,var(--heroB),transparent 70%)}
+.eh .hero:after{content:"";position:absolute;inset:0;opacity:.6;background-image:
+linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+background-size:72px 72px;mask-image:radial-gradient(circle at 50% 40%,#000,transparent 78%)}
+.eh .hero .wrap{position:relative;z-index:2}
+.eh .hero-grid{display:grid;grid-template-columns:1.06fr .94fr;gap:56px;align-items:center}
+.eh .eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.eh .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px rgba(255,177,27,.15)}
+.eh h1{font-size:clamp(40px,4.55vw,66px);margin:22px 0 20px;letter-spacing:-.03em;line-height:1.02}
+.eh .lede{color:var(--body);font-size:18px;max-width:520px}
+.eh .hero .btnrow{margin-top:34px}
+.eh .hero-meta{display:flex;align-items:center;gap:9px;margin-top:34px;padding-top:26px;border-top:1px solid var(--line)}
+.eh .hero-meta .tag{border:1px solid var(--line2);padding:6px 13px;border-radius:999px;font-size:12.5px;color:var(--nav);font-weight:500}
+.eh .hero-meta .note{color:var(--muted);font-size:13px;margin-left:8px}
+.eh .hero-visual{position:relative;display:flex;justify-content:center}
+.eh .phone{width:100%;max-width:400px;filter:drop-shadow(0 40px 70px rgba(0,0,0,.45))}
+[data-theme="light"] .phone{filter:drop-shadow(0 30px 60px rgba(10,12,16,.16))}
+.eh .float{position:absolute;left:-44px;bottom:-18px;width:238px;background:var(--panel);
+border:1px solid var(--line2);border-radius:16px;padding:16px;backdrop-filter:blur(12px);box-shadow:var(--shadow)}
+.eh .float .fh{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:12px}
+.eh .float .fh span{color:var(--amber);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.eh .frow{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--nav);padding:7px 0}
+.eh .frow .dot{width:7px;height:7px;border-radius:50%;background:var(--amber);flex:none}
+.eh .frow .dot.g{background:#3ED598}
+.eh .frow b{margin-left:auto;color:var(--muted);font-weight:500}
 
-  <style>
-    #pickupMap, #dropMap {
-      height: 400px;
-      width: 100%;
-    }
-    
-    div#services {
-        padding-top: 0px;
-        padding-bottom: 0px;
-    }
-    
-   
-    input {
-    font-size: 14px !important;
-    }
-    
-    h5.modal-title {
-    color: #333 !important;
-    }
-    
-    form.transport-request {
-        background: #fffcfc17;
-        padding: 40px;
-        border-radius: 12px;
-        margin-bottom: 40px;
-    }
-    
-    form.transport-request label{
-        color:#fff;
-    }
-    
-     .vehicle-scroll {
-        display: flex;
-        overflow-x: auto;
-        gap: 1rem;
-        padding-bottom: 10px;
-      }
-  
-  
-  @media (min-width: 320px) and (max-width: 480px) {
-      
-      
-      .header-logo {
-        max-width: 50px !important;
-    }
-  
-    .vehicle-scroll {
-        display: flow !important;
-        overflow-x: auto;
-        gap: 1rem;
-        padding-bottom: 10px;
-      }
-      
-       img.image.home-hero {
-        background: #272727;
-        border-radius: 30px;
-    }
-    
-        .nav-menu {
-        border: 1px solid var(--neutral-300);
-        background-color: #000000;
-            
-        }
-   
-  
- }
+/* booking card */
+.eh .book{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:var(--shadow)}
+.eh .book-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.eh .book-top h3{font-size:20px;letter-spacing:-.02em}
+.eh .book-top .live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#0d0d0d;background:var(--amber);padding:4px 9px;border-radius:999px}
+.eh .book label, .eh .book .form-label{display:block;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);margin-bottom:7px}
+.eh .book .mb-3{margin-bottom:14px}
+.eh .book .form-control, .eh .book .form-select{width:100%;height:46px;background:var(--field);border:1px solid var(--fieldLine);
+border-radius:11px;color:var(--fieldText);font-size:14px;font-family:inherit;padding:0 14px}
+.eh .book .form-control::placeholder{color:var(--ph)}
+.eh .book .form-select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+background-position:calc(100% - 19px) 20px,calc(100% - 13px) 20px;background-size:6px 6px,6px 6px;background-repeat:no-repeat}
+.eh .book .input-group{display:flex;gap:8px}
+.eh .book .input-group-text{display:flex;align-items:center;justify-content:center;width:46px;flex:none;
+background:rgba(255,177,27,.12);border:1px solid rgba(255,177,27,.28);border-radius:11px;color:var(--amber);font-size:15px}
+.eh .book .btn-submit{width:100%;height:50px;border-radius:12px;background:var(--amber);color:#131313;font-weight:700;font-size:15px;border:0;cursor:pointer;font-family:inherit}
+.eh .book .btn-submit:hover{filter:brightness(1.04)}
+.eh .book .mt-4{margin-top:16px}
+.eh .book .fw-bold{font-weight:700}
+.eh .book #logoutBtn{background:transparent;border:1px solid var(--line2);color:var(--muted);border-radius:9px;font-size:12px;
+padding:6px 12px;cursor:pointer;font-family:inherit;margin-bottom:16px}
+.eh .book .d-none{display:none}
+.eh .book .vehicle-scroll{display:flex;flex-wrap:wrap;gap:8px}
 
-  .vehicle-option {
-    cursor: pointer;
-    border: 2px solid #ccc;
-    border-radius: 10px;
-    min-width: 120px;
-    text-align: center;
-    padding: 10px;
-    transition: all 0.3s ease;
-  }
+/* featured */
+.eh .featured{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel3)}
+.eh .featured-in{display:flex;align-items:center;gap:44px;padding-top:26px;padding-bottom:26px}
+.eh .featured h3{font-family:Inter;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap}
+.eh .flogos{display:flex;align-items:center;gap:56px;flex:1;justify-content:space-between}
+.eh .flogos img{height:26px;width:auto;object-fit:contain;opacity:.55;filter:grayscale(1)}
+[data-theme="dark"] .flogos img{filter:grayscale(1) brightness(2.4)}
 
-  .vehicle-option.selected {
-    border-color: #0d6efd;
-    background-color: #e7f1ff;
-  }
+/* sections */
+.eh section{padding:96px 0}
+.eh .shead{display:flex;align-items:flex-end;justify-content:space-between;gap:40px;margin-bottom:46px}
+.eh .shead p{color:var(--muted);max-width:460px;margin-top:14px}
+.eh .kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:600;margin-bottom:16px;display:block}
+.eh .fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.eh .card{background:var(--cardGrad);border:1px solid var(--line);border-radius:var(--r);padding:30px 28px 32px}
+[data-theme="light"] .card{box-shadow:0 10px 30px rgba(10,12,16,.05)}
+.eh .card .ibox{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+background:rgba(255,177,27,.12);border:1px solid rgba(255,177,27,.28);color:var(--amber);margin-bottom:22px}
+.eh .card h3{font-size:20px;margin-bottom:10px;letter-spacing:-.02em}
+.eh .card p{color:var(--body);font-size:14.5px;line-height:1.62}
+.eh .svc{background:var(--panel3);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.eh .svc-band{display:grid;grid-template-columns:250px 1fr;border:1px solid var(--line);border-radius:18px;
+background:var(--panel);margin-bottom:14px;overflow:hidden}
+.eh .svc-band:last-child{margin-bottom:0}
+.eh .svc-head{padding:24px;border-right:1px solid var(--line);display:flex;align-items:center;gap:14px}
+.eh .svc-head img{width:54px;height:50px;object-fit:contain;background:#fff;border-radius:10px;padding:3px;flex:none}
+.eh .svc-head h3{font-size:19px;letter-spacing:-.02em}
+.eh .svc-head span{display:block;font-family:Inter;font-size:12px;color:var(--muted);font-weight:500;margin-top:3px}
+.eh .svc-body{padding:18px 20px;display:flex;flex-wrap:wrap;gap:10px;align-content:center}
+.eh .chip{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 7px;border:1px solid var(--line);
+border-radius:12px;background:var(--panel3);font-size:13.5px;color:var(--text)}
+.eh .chip img{width:42px;height:33px;object-fit:contain;background:#fff;border-radius:8px;padding:2px;flex:none}
+.eh .chip .sz{color:var(--muted);font-size:11.5px;white-space:nowrap}
+.eh .pay-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:64px;align-items:center}
+.eh .pay-items{display:grid;gap:16px;margin-top:34px}
+.eh .pay-item{display:flex;gap:18px;padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--panel3)}
+.eh .pay-item .n{font-family:'Space Grotesk';font-size:13px;color:var(--amber);font-weight:700;letter-spacing:.06em;padding-top:3px}
+.eh .pay-item h3{font-size:18px;margin-bottom:7px}
+.eh .pay-item p{color:var(--body);font-size:14.5px}
+.eh .pay-visual{position:relative;display:flex;justify-content:center}
+.eh .pay-visual .phone{max-width:330px}
+.eh .purpose-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:8px}
+.eh .purpose-card{border-radius:var(--r);padding:40px;border:1px solid var(--line);
+background:linear-gradient(160deg,rgba(255,177,27,.09),var(--panel3) 55%)}
+.eh .purpose-card .ibox{width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;
+background:rgba(255,177,27,.14);color:var(--amber);margin-bottom:26px;border:1px solid rgba(255,177,27,.3)}
+.eh .purpose-card h3{font-size:24px;margin-bottom:12px}
+.eh .purpose-card p{color:var(--body);font-size:15.5px}
+.eh .purpose-intro{color:var(--muted);max-width:640px;font-size:17px;margin-top:16px}
+.eh .articles{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:54px 0;background:var(--panel3)}
+.eh .articles-in{display:flex;align-items:center;justify-content:space-between;gap:30px}
+.eh .cta{padding:96px 0 104px}
+.eh .cta-box{background:var(--amber);border-radius:32px;padding:70px 64px;color:#141414;position:relative;overflow:hidden}
+.eh .cta-box:after{content:"";position:absolute;right:-180px;top:-180px;width:460px;height:460px;border-radius:50%;
+background:linear-gradient(120deg,rgba(255,255,255,.18),rgba(255,255,255,0) 60%)}
+.eh .cta-box h2{font-size:clamp(34px,3.9vw,54px);max-width:760px;color:#141414;position:relative}
+.eh .cta-box .btnrow{margin-top:34px;position:relative}
+.eh .btn-dark{background:#141414;color:#fff}
+.eh .btn-outline-d{border:1px solid rgba(0,0,0,.25);color:#141414;background:transparent}
+.eh footer{background:var(--foot);border-top:1px solid var(--footLine);padding:70px 0 0}
+.eh .fgrid2{display:grid;grid-template-columns:1.6fr .8fr .8fr .8fr;gap:48px;padding-bottom:56px}
+.eh .fgrid2 .logo{height:44px;margin-bottom:24px}
+.eh .fdesc{color:var(--footMuted);font-size:14.5px;max-width:330px}
+.eh .fcol h4{font-family:Inter;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--footMuted);font-weight:600;margin-bottom:18px}
+.eh .fcol a{display:block;color:var(--footText);font-size:14.5px;padding:7px 0}
+.eh .socials{display:flex;gap:12px;margin-top:26px}
+.eh .socials a{width:38px;height:38px;border-radius:50%;border:1px solid var(--footLine);display:flex;align-items:center;justify-content:center;color:var(--footText)}
+.eh .sic{width:16px;height:16px}
+.eh .fbottom{border-top:1px solid var(--footLine);padding:26px 0;display:flex;justify-content:space-between;align-items:center;color:var(--footMuted);font-size:13px}
 
-  .vehicle-option img {
-    width: 60px;
-    height: 60px;
-    object-fit: contain;
-    margin-bottom: 8px;
-  }
-
-  .vehicle-option span {
-    display: block;
-    font-weight: 500;
-  }
-  
-  .vehicle-scroll {
-      display: flex;
-      overflow-x: auto;
-      gap: 1rem;
-      padding-bottom: 10px;
-      scrollbar-width: none; /* Firefox */
-      -ms-overflow-style: none;  /* Internet Explorer 10+ */
-    }
-    
-    .vehicle-scroll::-webkit-scrollbar {
-      display: none; /* Chrome, Safari, Opera */
-    }
-    
-    .vehicle-option.active span{
-        color:#000 !important;
-    }
-    
-    .vehicle-option {
-        background: #fff !important;
-    }
-    
-    .home-achievements-content {
-    min-width: 458px;
-    max-width: 100%;
+@media(max-width:900px){
+.eh .wrap{padding:0 22px}
+.eh .nav .links, .eh .nav .right .btn{display:none}
+.eh .nav-in{height:70px}
+.eh .hero{padding:40px 0 54px}
+.eh .hero-grid{grid-template-columns:1fr;gap:34px}
+.eh h1{font-size:clamp(34px,8.6vw,42px);margin:16px 0 16px}
+.eh .lede{font-size:16px}
+.eh .hero .btnrow{margin-top:26px;gap:10px}
+.eh .btn{height:48px;padding:0 18px;font-size:14px;flex:1}
+.eh .hero-meta{gap:18px;margin-top:26px;padding-top:20px;flex-wrap:wrap}
+.eh .phone{max-width:300px}
+.eh .float{display:none}
+.eh .book{padding:20px;border-radius:20px}
+.eh section{padding:60px 0}
+.eh .shead{flex-direction:column;align-items:flex-start;gap:18px;margin-bottom:30px}
+.eh h2{font-size:30px}
+.eh .fgrid, .eh .purpose-grid, .eh .pay-grid{grid-template-columns:1fr;gap:14px}
+.eh .card{padding:24px 22px}
+.eh .pay-grid{gap:34px}
+.eh .pay-visual .phone{max-width:270px}
+.eh .articles{padding:40px 0}
+.eh .articles-in{flex-direction:column;align-items:flex-start;gap:18px}
+.eh .cta{padding:60px 0}
+.eh .cta-box{padding:36px 26px;border-radius:24px}
+.eh .cta-box h2{font-size:30px}
+.eh .featured-in{flex-direction:column;align-items:flex-start;gap:16px;padding-top:24px;padding-bottom:24px}
+.eh .flogos{flex-wrap:wrap;gap:18px 26px;justify-content:flex-start;width:100%;flex:none}
+.eh .flogos img{height:20px}
+.eh .purpose-card{padding:28px 24px}
+.eh footer{padding-top:48px}
+.eh .fgrid2{grid-template-columns:1fr 1fr;gap:34px 24px;padding-bottom:40px}
+.eh .fgrid2>div:first-child{grid-column:1/-1}
+.eh .fbottom{flex-direction:column;gap:8px;align-items:flex-start}
+.eh .svc-band{grid-template-columns:1fr}
+.eh .svc-head{border-right:0;border-bottom:1px solid var(--line);padding:18px}
+.eh .svc-body{padding:14px}
+.eh .chip{font-size:12.5px;padding:6px 11px 6px 6px}
+.eh .chip img{width:36px;height:29px}
 }
 
-/*img.image.home-hero {*/
-/*    background: #272727;*/
-/*    padding: 40px;*/
-/*    border-radius: 30px;*/
-/*}  */
-  </style>
+/* chrome (layout header + footer) restyled with the landing palette.
+   every rule is gated on html[data-theme] so other pages using this layout
+   (terms, privacy) keep their original look. */
+html[data-theme]{background:var(--bg)}
+html[data-theme] body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif}
+html[data-theme] .page-wrapper{background:transparent}
+html[data-theme] .bg.header{display:none}
 
-  <div data-w-id="ee66bade-55fe-b19a-4c7f-34e218c66fb2" class="section home-hero" id="home">
-      <div class="container-default home-hero w-container">
-        <div class="home-hero-wrapper">
-          <div class="home-hero-content">
-            <!--<h1 data-w-id="03394d4c-e7c1-e58b-b865-8094a937b6ac" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0">Effortless Transport & Logistics at Your Fingertips</h1>-->
-            <!--<p data-w-id="23fb7eef-2a62-4fb6-f069-fb30d03803ae" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" class="paragraph-large home-hero">Whether you’re a driver looking for opportunities or a user in need of reliable transport and logistics services, Eshhun brings it all together in one app.</p>-->
-            
+/* header */
+html[data-theme] .w-nav{background:var(--navbg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:900}
+html[data-theme] .header-wrapper{display:flex;align-items:center;justify-content:space-between;gap:32px;height:82px}
+html[data-theme] .header-center{flex:1;display:flex;justify-content:center}
+html[data-theme] .header-navigation{display:flex;align-items:center;gap:34px;margin:0;padding:0}
+html[data-theme] .nav-link{color:var(--nav);font-size:15px;font-weight:500;padding:6px 0;letter-spacing:0}
+html[data-theme] .nav-link:hover,html[data-theme] .nav-link.w--current{color:var(--text)}
+html[data-theme] .brand img{height:34px;width:auto;max-width:none}
+html[data-theme="dark"] .brand img,
+html[data-theme="dark"] .footer-logo-container img{filter:brightness(0) invert(1)}
+html[data-theme] .button-primary.header-button{background:var(--amber);color:#12161E;border:0;border-radius:999px;padding:12px 22px;font-size:14px;font-weight:600;line-height:1;box-shadow:none}
+html[data-theme] .button-primary.header-button:hover{filter:brightness(1.06)}
+html[data-theme] .cart-wrapper,html[data-theme] .w-commerce-commercecartwrapper{display:none!important}
+html[data-theme] .menu-button{color:var(--text);background:transparent;border:0}
+html[data-theme] .header-menu-button-icon-top,html[data-theme] .header-menu-button-icon-medium,html[data-theme] .header-menu-button-icon-bottom{background:var(--text)}
+html[data-theme] .nav-menu{background:var(--bg)}
 
-                <div class="">
-                  <h3>Make Transport Request </h3>
-                  <br>
-                <button id="logoutBtn" onclick="logoutUser()">Logout</button>
+/* theme toggle */
+html[data-theme] .tgl{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;border:1px solid var(--line2);background:var(--btnGhostBg);color:var(--text);cursor:pointer;padding:0;margin-right:12px;transition:background .2s,border-color .2s}
+html[data-theme] .tgl:hover{background:var(--panel2);border-color:var(--line2)}
+html[data-theme] .tgl svg{width:18px;height:18px}
+html[data-theme] .tgl .sun{display:none}
+html[data-theme="dark"] .tgl .moon{display:none}
+html[data-theme="dark"] .tgl .sun{display:block}
 
-                  <!--<form class="transport-request">-->
-                      
-                
-                    <!-- Pickup -->
-                  <!--  <div class="mb-3">-->
-                    
-                  <!--      <div class="input-group">-->
-                  <!--        <span class="input-group-text">-->
-                  <!--          <i class="bi bi-geo-alt-fill"></i>-->
-                  <!--        </span>-->
-                  <!--        <input type="text" class="form-control" placeholder="Choose pickup address on map" id="pickupAddress" readonly onclick="openMap('pickup')">-->
-                  <!--      </div>-->
-                  <!--  </div>-->
-                  <!--  <div class="row mb-3">-->
-                  <!--    <div class="col">-->
-                  <!--      <input type="hidden" class="form-control" id="pickupLat" placeholder="Latitude" readonly>-->
-                  <!--    </div>-->
-                  <!--    <div class="col">-->
-                  <!--      <input type="hidden" class="form-control" id="pickupLng" placeholder="Longitude" readonly>-->
-                  <!--    </div>-->
-                  <!--  </div>-->
-                
-                    <!-- Drop -->
-                  <!--  <div class="mb-3">-->
-                  <!--      <div class="input-group">-->
-                  <!--        <span class="input-group-text">-->
-                  <!--          <i class="bi bi-geo-alt-fill"></i> <!-- Bootstrap Icon -->-->
-                  <!--        </span>-->
-                  <!--        <input type="text" class="form-control" placeholder="Choose drop address on map" id="dropAddress" readonly onclick="openMap('drop')">-->
-                  <!--      </div>                    -->
-                  <!--  </div>-->
-                  <!--  <div class="row mb-3">-->
-                  <!--    <div class="col">-->
-                  <!--      <input type="hidden" class="form-control" id="dropLat" placeholder="Latitude" readonly>-->
-                  <!--    </div>-->
-                  <!--    <div class="col">-->
-                  <!--      <input type="hidden" class="form-control" id="dropLng" placeholder="Longitude" readonly>-->
-                  <!--    </div>-->
-                  <!--  </div>-->
-                
-                    <!-- Next Step: Vehicle & Weight -->
-                  <!--  <div id="nextStep" class="d-none mt-4">-->
+/* footer */
+html[data-theme] .footer{background:var(--foot);border-top:1px solid var(--footLine);color:var(--footText);padding:72px 0 0}
+html[data-theme] .footer-logo-container img{height:36px;width:auto}
+html[data-theme] .paragraph.footer-main-content-parargraph{color:var(--footMuted);font-size:15px;line-height:1.65;max-width:320px}
+html[data-theme] .title.footer-menu{color:var(--text);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;margin-bottom:16px}
+html[data-theme] .footer-nav-link{color:var(--footText);font-size:15px;display:inline-block;padding:5px 0}
+html[data-theme] .footer-nav-link:hover{color:var(--amber)}
+html[data-theme] .footer-small-print{color:var(--footMuted);border-top:1px solid var(--footLine);margin-top:48px;padding:20px 0;font-size:13px}
+html[data-theme] .footer-small-print a{color:var(--footText)}
 
-                  <!--   <div class="mb-3">-->
-                  <!--        <label class="form-label">Vehicle Type</label>-->
-                  <!--        <div id="mainServiceContainer" class="vehicle-scroll"></div>-->
-                  <!--        <input type="hidden" id="vehicleType" name="vehicleType" required>-->
-                  <!--      </div>-->
-                        
-                  <!--      <div class="mb-3">-->
-                  <!--        <label class="form-label">Sub Vehicle Type</label>-->
-                  <!--        <div id="subServiceContainer" class="vehicle-scroll"></div>-->
-                  <!--        <input type="hidden" id="subVehicleType" name="subVehicleType" required>-->
-                  <!--      </div>-->
-                        
-                  <!--      <div class="mb-3">-->
-                  <!--        <label for="helperCount" class="form-label">Number of Helpers</label>-->
-                  <!--        <input type="number" class="form-control" id="helperCount" min="0" value="0">-->
-                  <!--      </div>-->
-                        
+/* form extras kept from the original page, made theme aware */
+.eh #pickupMap, .eh #dropMap, #pickupMap, #dropMap{height:400px;width:100%}
+.eh .vehicle-option{cursor:pointer;border:1.5px solid var(--fieldLine);border-radius:12px;min-width:120px;
+text-align:center;padding:10px;background:var(--field)!important;color:var(--text);transition:all .2s ease}
+.eh .vehicle-option.selected{border-color:var(--amber);background:rgba(255,177,27,.12)!important}
+.eh .vehicle-option img{width:60px;height:60px;object-fit:contain;margin-bottom:8px}
+.eh .vehicle-option span{display:block;font-weight:500;color:var(--text)!important}
+.eh .vehicle-scroll{display:flex;overflow-x:auto;gap:1rem;padding-bottom:10px;scrollbar-width:none;-ms-overflow-style:none}
+.eh .vehicle-scroll::-webkit-scrollbar{display:none}
+.eh .modal-content{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.eh .modal-header,.eh .modal-footer{border-color:var(--line)}
+.eh .book .form-select{color:var(--fieldText)}
+.eh .book .btn.w-100{background:var(--amber)!important;color:#131313;border:0;border-radius:12px;height:48px;font-weight:700}
+.eh .book table{color:var(--text)}
 
-                  <!--      <div class="mb-3">-->
-                  <!--        <label class="form-label">Load Type</label>-->
-                  <!--        <select id="loadTypeDropdown" class="form-select" required>-->
-                  <!--          <option value="">Select Load Type</option>-->
-                  <!--        </select>-->
-                  <!--      </div>-->
+</style>
+<script>
+(function(){var k='eshhun-theme',d=document.documentElement;
+try{var s=localStorage.getItem(k);d.setAttribute('data-theme',s||'dark');}catch(e){d.setAttribute('data-theme','dark');}
+document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('#themeToggle'):null;if(!b)return;
+var n=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',n);
+try{localStorage.setItem(k,n);}catch(e){}});
+})();
+</script>
+@endpush
 
-                
-                  <!--    <div class="mb-3">-->
-                  <!--      <label for="weight" class="form-label">Value (OMR)</label>-->
-                  <!--      <input type="number" class="form-control" id="value" placeholder="Good Value" required>-->
-                  <!--    </div>-->
-                      
-                  <!--    <p id="estimatedPrice" hidden>Estimated: -</p>-->
+@section('content')
+<div class="eh">
 
-                 
-                
-                  <!--    <button type="submit" class="btn btn-primary" style="color: #ffffff; background: #ffb11c; border: none;">Submit Request</button>-->
-                  <!--  </div>-->
-                
-                  <!--</form>-->
-                  <div class="container py-4">
-                  <form class="transport-request">
+
+<div class="hero"><div class="wrap"><div class="hero-grid"><div>
+      <div class="eyebrow"><i></i>Transport &amp; Logistics &middot; Oman</div>
+      <h1>Effortless Transport &amp; Logistics at Your Fingertips</h1>
+      <p class="lede">Whether you’re a driver looking for opportunities or a user in need of reliable transport and logistics services, Eshhun brings it all together in one app.</p>
+      <div class="btnrow"><a class="btn btn-amber" href="#"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M16.4 12.7c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2 2.5 2 1 0 1.4-.6 2.6-.6s1.6.6 2.6.6 1.8-1 2.4-2c.8-1.1 1.1-2.2 1.1-2.3-.1 0-2.1-.8-2.1-3.1zM14.6 6.2c.5-.6.9-1.5.8-2.4-.8 0-1.7.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.5 2.3-1.2z"/></svg></span>Download for iOS</a>
+      <a class="btn btn-ghost" href="#"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M4.5 3.2v17.6c0 .4.4.6.7.4l14-8.8c.3-.2.3-.6 0-.8l-14-8.8c-.3-.2-.7 0-.7.4z"/></svg></span>Download for Android</a></div>
+      <div class="hero-meta"><span class="tag">Pick up</span><span class="tag">Canter</span><span class="tag">Lorry</span>
+      <span class="note">11 vehicle types</span></div></div><div class="book"><div class="book-top"><h3>Make Transport Request</h3><span class="live">Live</span></div>                  <form class="transport-request">
                 
                     <!-- Pickup -->
                     <div class="mb-3">
@@ -307,11 +386,48 @@
                     </div>
                 
                   </form>
-                </div>
+<button id="logoutBtn" onclick="logoutUser()">Logout</button></div></div></div></div>
 
-                </div>
-                
-                <!-- Pickup Map Modal -->
+<div class="featured"><div class="wrap featured-in"><h3>As featured on</h3><div class="flogos"><img src="{{asset('landing/images/triminog.png')}}"><img src="{{asset('landing/images/application-logo-app-x-webflow-template.svg')}}"><img src="{{asset('landing/images/business-logo-app-x-webflow-template.svg')}}"><img src="{{asset('landing/images/company-logo-app-x-webflow-template.svg')}}"></div></div></div>
+
+<section id="features"><div class="wrap">
+  <div class="shead"><div><span class="kicker">Features</span><h2>Why Choose Eshhun?</h2></div>
+  <a class="btn btn-ghost btn-sm" href="#">Browse features <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
+  <div class="fgrid"><div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></div><h3>Make Transport Request</h3><p>Book a pickup and drop location in seconds and get matched with the right vehicle for the job.</p></div>
+<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3.5"/></svg></div><h3>Real-Time Tracking</h3><p>Stay informed with live GPS tracking that lets you monitor your delivery status and driver location in real-time.</p></div>
+<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></div><h3>Multi-Service Platform</h3><p>Access a range of services from transportation to logistics, all within a single, user-friendly app designed for both drivers and users.</p></div>
+<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12l1-8z"/></svg></div><h3>Instant Booking</h3><p>Enjoy hassle-free, instant booking options that connect you with drivers or logistics services in seconds, no matter where you are.</p></div>
+<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v5.9c0 4.3 3.1 8 7.5 9.7 4.4-1.7 7.5-5.4 7.5-9.7V5.6L12 2.8z"/><path d="M8.6 11.8l2.3 2.4 4.4-4.4"/></svg></div><h3>Secure Payment Options</h3><p>Benefit from secure and flexible payment methods, ensuring a smooth transaction experience every time you use the app.</p></div>
+<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.5 9.6l5.9-.8L12 3.4z"/></svg></div><h3>User Ratings &amp; Feedback</h3><p>Rate your experience and read reviews from other users, helping to maintain high service standards and build trust within the community.</p></div></div></div></section>
+
+<section class="svc" id="services"><div class="wrap">
+  <div class="shead"><div><span class="kicker">Fleet</span><h2>Our Quality Logistics Services</h2><p>we pride ourselves on delivering high-quality logistics services that are reliable.</p></div></div>
+  <div class="svc-band"><div class="svc-head"><img src="{{asset('storage/app/public/123/pickUp.png')}}"><div><h3>Pick up</h3><span>1 vehicle</span></div></div><div class="svc-body"><div class="chip"><img src="{{asset('storage/app/public/123/pickUp.png')}}"><span>Pick up</span><span class="sz">(1.5 - 2.0 m)</span></div></div></div>
+<div class="svc-band"><div class="svc-head"><img src="{{asset('storage/app/public/125/canter-Closed-box.png')}}"><div><h3>Canter</h3><span>5 vehicles</span></div></div><div class="svc-body"><div class="chip"><img src="{{asset('storage/app/public/125/canter-Closed-box.png')}}"><span>Closed box</span><span class="sz">(3.5 - 4.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/127/canter-Refrigerator.png')}}"><span>Refrigerator</span><span class="sz">(3.5 - 4.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/128/canter-Open-box.png')}}"><span>Open box</span><span class="sz">(3.5 - 4.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/129/canter-Open-box-with-crane.png')}}"><span>Open box with crane</span><span class="sz">(3.5 - 4.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/130/canter-Recovery-flat-bed.png')}}"><span>Recovery flat bed</span><span class="sz">(5.5 - 6.0 m)</span></div></div></div>
+<div class="svc-band"><div class="svc-head"><img src="{{asset('storage/app/public/134/lorry2.png')}}"><div><h3>Lorry</h3><span>5 vehicles</span></div></div><div class="svc-body"><div class="chip"><img src="{{asset('storage/app/public/134/lorry2.png')}}"><span>Closed box</span><span class="sz">(6.5 - 7.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/133/lorry.png')}}"><span>Refrigerator</span><span class="sz">(6.5 - 7.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/136/lorry-open-box.png')}}"><span>Open box</span><span class="sz">(6.5 - 7.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/137/lorry-Open-box-with-crane.png')}}"><span>Open box with crane</span><span class="sz">(6.5 - 7.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/138/lorry-recovory.png')}}"><span>Recovery flat bed</span><span class="sz">(7.5 - 9.0 m)</span></div></div></div></div></section>
+
+<section><div class="wrap pay-grid">
+  <div><span class="kicker">Payments</span><h2>Send and Receive Payments Easily</h2><div class="pay-items"><div class="pay-item"><div class="n">01</div><div><h3>Seamless Transactions</h3><p>Enjoy quick and secure payment processing that allows users to send and receive payments effortlessly within the app.</p></div></div><div class="pay-item"><div class="n">02</div><div><h3>Multiple Payment Options</h3><p>Choose from a variety of payment methods, including credit/debit cards, e-wallets, and bank transfers, ensuring convenience and flexibility for all users.</p></div></div></div></div>
+  <div class="pay-visual"><img class="phone" src="{{asset('landing/images/eshhun_4.png')}}" alt="Eshhun payments"></div>
+</div></section>
+
+<section id="ourvalue" style="background:var(--panel3);border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap">
+  <span class="kicker">About Eshhun</span><h2>Our Purpose and Future</h2><p class="purpose-intro">At Eshhun, our purpose is to create a seamless transportation and logistics experience for users and drivers alike.</p>
+  <div class="purpose-grid">
+    <div class="purpose-card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.4"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></div><h3>Our Mission</h3><p>To revolutionize our services by providing an all-in-one platform that connects drivers and users seamlessly.</p></div>
+    <div class="purpose-card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></div><h3>Our Vision</h3><p>To be the leading our service provider, empowering communities with innovative solutions that drive economic growth.</p></div>
+  </div></div></section>
+
+<div class="articles"><div class="wrap articles-in"><h2>Articles &amp; News</h2>
+  <a class="btn btn-ghost btn-sm" href="#">Browse articles <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div></div>
+
+<div class="cta"><div class="wrap"><div class="cta-box"><h2>Maximize Your Time, Maximize Your Life</h2>
+  <div class="btnrow"><a class="btn btn-dark" href="#"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M16.4 12.7c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2 2.5 2 1 0 1.4-.6 2.6-.6s1.6.6 2.6.6 1.8-1 2.4-2c.8-1.1 1.1-2.2 1.1-2.3-.1 0-2.1-.8-2.1-3.1zM14.6 6.2c.5-.6.9-1.5.8-2.4-.8 0-1.7.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.5 2.3-1.2z"/></svg></span>Download for iOS</a>
+  <a class="btn btn-outline-d" href="#"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M4.5 3.2v17.6c0 .4.4.6.7.4l14-8.8c.3-.2.3-.6 0-.8l-14-8.8c-.3-.2-.7 0-.7.4z"/></svg></span>Download for Android</a></div></div></div></div>
+
+
+</div>
+
                 <div class="modal fade" id="pickupMapModal" tabindex="-1" aria-labelledby="pickupMapModalLabel" aria-hidden="true">
                   <div class="modal-dialog modal-xl">
                     <div class="modal-content">
@@ -376,6 +492,8 @@
                 </div>
 
 
+
+@verbatim
                 <!-- Scripts -->
                 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
                 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
@@ -1299,325 +1417,6 @@
                   fetchRideRequests(currentPage);
                 });
                 </script>
-
-
-
-
-            
-            <div data-w-id="c1f3bee1-f286-6938-1843-2c03ee407d62" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" class="_2-buttons home-hero">
-              <a href="https://www.apple.com/app-store/" target="_blank" class="button-primary download-app _2-buttons-button w-inline-block">
-                <div class="download-app-wrapper">
-                  <div class="download-apple-icon"></div>
-                  <div>Download for iOS</div>
-                </div>
-              </a>
-              <a href="https://play.google.com/" target="_blank" class="button-primary download-app w-inline-block">
-                <div class="download-app-wrapper">
-                  <div class="download-android-icon"></div>
-                  <div>Download for Android</div>
-                </div>
-              </a>
-            </div>
-          </div>
-          <div class="hero-image-wrapper"><img src="{{asset('landing/images/eshhun_1.png')}}" alt="App - App X Webflow Template" class="image home-hero">
-            <div class="bg home-hero"><img src="{{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}}" srcset="images/bg-home-hero-app-x-template-p-500.jpeg 500w, {{asset('landing/images/bg-home-hero-app-x-template.jpg')}} 1080w, {{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}} 1410w" data-w-id="b68f268d-3dcc-ef2b-8ead-6e0f1eb73aaa" sizes="(max-width: 479px) 100vw, (max-width: 767px) 90vw, (max-width: 991px) 550px, (max-width: 1919px) 48vw, 551px" alt="" class="image bg-home-hero"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="section home-companies" hidden>
-      <div class="container-default w-container">
-        <div class="home-companies-wrapper">
-          <h2 data-w-id="91f54e17-b407-80b2-f2e1-9ecc079b2fae" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" class="title h3-size home-companies">As featured on</h2>
-          <div class="home-companies-logos"><img src="{{asset('landing/images/triminog.png')}}" alt="Appfly X - Agency Logo - Mobile App Webflow Template" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" data-w-id="e4f524d4-c78d-1b7d-ad96-24c2325c0cc9" class="image home-company-logo google"><img src="{{asset('landing/images/application-logo-app-x-webflow-template.svg')}}" alt="Appfly X - Application Logo - Mobile App Webflow Template" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" data-w-id="bfa6f636-56e1-53ca-11e0-5208b8537b93" class="image home-company-logo"><img src="{{asset('landing/images/business-logo-app-x-webflow-template.svg')}}" alt="Appfly X - Business Logo - Mobile App Webflow Template" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" data-w-id="05843452-553c-39b5-6b12-f881c4a75663" class="image home-company-logo youtube"><img src="{{asset('landing/images/company-logo-app-x-webflow-template.svg')}}" alt="Appfly X - Company Logo - Mobile App Webflow Template" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" data-w-id="4d6b7ab4-e2c3-be36-2690-b28917f45132" class="image home-company-logo"></div>
-        </div>
-      </div>
-    </div>
-    <div class="section bg-neutral-200" id="features">
-      <div class="container-default w-container">
-        <div data-w-id="db0762b5-562e-ac28-ca67-c1b6a0e72734" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" class="content-top home-features">
-          <div class="split-content content-top-home-features-left">
-            <h2 class="title home-features">Why Choose Eshhun?</h2>
-          </div>
-          <div class="split-content content-top-home-features-right">
-            <a href="#" class="button-primary w-button">Browse features</a>
-          </div>
-        </div>
-        <div data-w-id="3c013df3-4ca3-325c-6a4e-3b0b88d37f5e" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" class="w-layout-grid home-features-grid">
-          <div id="w-node-_0f8c0aa7-29e3-48db-ff11-a7f0174c08cc-65765a61" class="card home-feature featured" hidden>
-            <div class="split-content card-home-feature">
-                <img src="{{asset('landing/images/tracking.svg')}}" alt="Digital Wallet - App X Webflow Template" class="image card-home-feature-icon">
-              <div class="card-home-feature-content">
-                <h3 class="title card-home-feature">Real-Time Tracking</h3>
-                <p class="paragraph card-home-feature">Stay informed with live GPS tracking that lets you monitor your delivery status and driver location in real-time.</p>
-              </div>
-            </div>
-            <img src="{{asset('landing/images/image-home-features-app-x-template.png')}}" alt="Digital Wallet - App X Webflow Template" class="image card-home-feature" style="">
-          </div>
-          <div class="card home-feature"><img src="{{asset('landing/images/tracking.svg')}}" alt="Receive Payments - App X Webflow Template" class="image card-home-feature-icon">
-            <div class="card-home-feature-content">
-              <h3 class="title card-home-feature">Real-Time Tracking</h3>
-              <p class="paragraph card-home-feature">Stay informed with live GPS tracking that lets you monitor your delivery status and driver location in real-time.</p>
-            </div>
-          </div>
-          <div class="card home-feature"><img src="{{asset('landing/images/service.svg')}}" alt="Receive Payments - App X Webflow Template" class="image card-home-feature-icon">
-            <div class="card-home-feature-content">
-              <h3 class="title card-home-feature">Multi-Service Platform</h3>
-              <p class="paragraph card-home-feature">Access a range of services from transportation to logistics, all within a single, user-friendly app designed for both drivers and users.</p>
-            </div>
-          </div>
-          <div class="card home-feature"><img src="{{asset('landing/images/booking.svg')}}" alt="Monthly Reports - App X Webflow Template" class="image card-home-feature-icon">
-            <div class="card-home-feature-content">
-              <h3 class="title card-home-feature">Instant Booking</h3>
-              <p class="paragraph card-home-feature">Enjoy hassle-free, instant booking options that connect you with drivers or logistics services in seconds, no matter where you are.</p>
-            </div>
-          </div>
-          <div class="card home-feature"><img src="{{asset('landing/images/payment.svg')}}" alt="Encryption - App X Webflow Template" class="image card-home-feature-icon">
-            <div class="card-home-feature-content">
-              <h3 class="title card-home-feature">Secure Payment Options</h3>
-              <p class="paragraph card-home-feature">Benefit from secure and flexible payment methods, ensuring a smooth transaction experience every time you use the app.</p>
-            </div>
-          </div>
-          <div class="card home-feature"><img src="{{asset('landing/images/rating.svg')}}" alt="Credit Card - App X Webflow Template" class="image card-home-feature-icon">
-            <div class="card-home-feature-content">
-              <h3 class="title card-home-feature">User Ratings & Feedback</h3>
-              <p class="paragraph card-home-feature">Rate your experience and read reviews from other users, helping to maintain high service standards and build trust within the community.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-   
-            <?php 
-                $mainServices = \DB::table('services')
-                    ->whereNull('parent_id')
-                    ->leftJoin('media', function($join) {
-                        $join->on('media.model_id', '=', 'services.id')
-                             ->where('media.model_type', '=', 'App\Models\Service');
-                    })
-                    ->select('services.*', 'media.id as media_id', 'media.file_name')
-                    ->get();
-
-                $servicesWithSubs = [];
-            
-                foreach ($mainServices as $main) {
-                    $mainImage = null;
-                    if ($main->media_id && $main->file_name) {
-                        $mainImage = url("storage/app/public/{$main->media_id}/{$main->file_name}");
-                    }
-
-                    // Fetch sub-services for each main service
-                    $subServices = \DB::table('services')
-                        ->where('services.parent_id', $main->id)
-                        ->leftJoin('media', function($join) {
-                            $join->on('media.model_id', '=', 'services.id')
-                                 ->where('media.model_type', '=', 'App\Models\Service');
-                        })
-                        ->select('services.*', 'media.id as media_id', 'media.file_name')
-                        ->get();
-            
-                    $subServicesData = [];
-                    foreach ($subServices as $sub) {
-                        $subImage = null;
-                        if ($sub->media_id && $sub->file_name) {
-                            $subImage = url("storage/app/public/{$sub->media_id}/{$sub->file_name}");
-                        }
-                        $subServicesData[] = [
-                            'id' => $sub->id,
-                            'name' => $sub->name,
-                            'image_url' => $subImage
-                        ];
-                    }
-
-                    $servicesWithSubs[] = [
-                        'id' => $main->id,
-                        'title' => $main->name,
-                        'image' => $mainImage,
-                        'sub_services' => $subServicesData
-                    ];
-                }
-            ?>
-            
-             <div class="section bg-neutral-200" id="services">
-      <div class="container-default w-container">
-       
-            
-           <section id="vertical-tab">
-               
-          
-            <div class="container">
-                  <h2 class="title home-achievements">Our Quality <br>Logistics Services</h2>
-            <p class="paragraph home-achievements">we pride ourselves on delivering high-quality logistics services that are reliable.</p>
-                <div class="vertical-tab-wrapper">
-                    <div class="row">
-                        <!-- Left Tabs -->
-                        <div class="col-md-4">
-                            <div class="vertical-tab">
-                                @foreach($servicesWithSubs as $index => $service)
-                                    <div class="each-tab {{ $index === 0 ? 'active' : '' }}" data-target="#tab{{ $service['id'] }}">
-                                        <div class="title">
-                                            <img src="{{ $service['image'] }}" alt="{{ $service['title'] }}" style="width: 50%;">
-                                            {{ $service['title'] }}
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-        
-                        <!-- Right Content -->
-                        <div class="col-md-8">
-                            @foreach($servicesWithSubs as $index => $service)
-                               <div id="tab{{ $service['id'] }}" class="vertical-tab-content {{ $index === 0 ? 'active' : '' }}">
-                                    @if(count($service['sub_services']))
-                                        <div class="row">
-                                            @foreach($service['sub_services'] as $sub)
-                                                <div class="col-md-4 mb-4 text-center">
-                                                    <img src="{{ $sub['image_url'] }}" alt="{{ $sub['name'] }}" class="img-fluid mb-2">
-                                                    <h6 class="sub-title">{{ $sub['name'] }}</h6>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    @else
-                                        <p>No sub-services available.</p>
-                                    @endif
-                                </div>
-
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
- </div>
-      </div>
-
-     
-    <script>
-         $(".vertical-tab .each-tab").on("click", function(e) {
-    var dis = $(this),
-      dataTarget = dis.data("target");
-    dis.addClass("active").siblings(".each-tab").removeClass("active");
-    $(".vertical-tab-wrapper .vertical-tab-content").hide();
-    $(dataTarget).show().addClass("active").siblings().removeClass("active");
-});
-    </script>
-    <div class="section" id="ourvalue">
-      <div class="container-default w-container">
-        <div class="first-perks-wrapper">
-          <div class="image-wrapper first-perks"><img src="{{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}}" srcset="{{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}} 500w, {{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}} 1080w, {{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}} 1152w" data-w-id="40cf2ef2-bb08-8ac9-eacd-c1000ecd8a9b" sizes="(max-width: 479px) 93vw, (max-width: 767px) 94vw, (max-width: 991px) 720px, (max-width: 1919px) 50vw, 576px" alt="" class="bg first-perks" ><img src="{{asset('landing/images/eshhun_4.png')}}" alt="App - App X Webflow Template" style="-webkit-transform:translate3d(0, 0, 0) scale3d(1.1, 1.1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 0, 0) scale3d(1.1, 1.1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 0, 0) scale3d(1.1, 1.1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 0, 0) scale3d(1.1, 1.1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" data-w-id="98e9122a-9983-0aae-f65d-3385a55a9545" class="image first-perks"></div>
-          <div data-w-id="466df1bc-3840-e11f-8254-a90ecf55cd10" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" class="first-perks-content">
-            <h2 class="title first-perks">Send and Receive Payments Easily</h2>
-            <p class="paragraph first-perks"></p>
-            <div class="w-layout-grid first-perks-grid">
-              <div class="first-perk-wrapper"><img src="{{asset('landing/images/transaction.svg')}}" alt="Send Payments - App X Webflow Template" class="image first-perk-icon">
-                <div class="first-perk-content">
-                  <h3 class="title h5-size first-perk">Seamless Transactions</h3>
-                  <p class="paragraph first-perk">Enjoy quick and secure payment processing that allows users to send and receive payments effortlessly within the app.</p>
-                </div>
-              </div>
-              <div class="first-perk-wrapper"><img src="{{asset('landing/images/payment.svg')}}" alt="Request Payments - App X Webflow Template" class="image first-perk-icon">
-                <div class="first-perk-content">
-                  <h3 class="title h5-size first-perk">Multiple Payment Options</h3>
-                  <p class="paragraph first-perk">Choose from a variety of payment methods, including credit/debit cards, e-wallets, and bank transfers, ensuring convenience and flexibility for all users.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="section bg-neutral-200">
-      <div class="container-default w-container">
-        <div class="second-perks-wrapper">
-          <div data-w-id="59ac52ee-430f-d264-1805-dfdae3bb015c" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" class="second-perks-content">
-            <h2 class="title second-perks">Our Purpose and Future </h2>
-            <p class="paragraph second-perks">At Eshhun, our purpose is to create a seamless transportation and logistics experience for users and drivers alike.</p>
-            <div class="w-layout-grid second-perks-grid">
-              <div class="second-perk-wrapper"><img src="{{asset('landing/images/mission.svg')}}" alt="Monthly Reports - App X Webflow Template" class="image second-perk-icon">
-                <div class="second-perk-content">
-                  <h3 class="title h5-size second-perk">Our Mission</h3>
-                  <p class="paragraph second-perk">To revolutionize our services by providing an all-in-one platform that connects drivers and users seamlessly.</p>
-                </div>
-              </div>
-              <div class="second-perk-wrapper"><img src="{{asset('landing/images/vision.svg')}}" alt="Transactions History - App X Webflow Template" class="image second-perk-icon">
-                <div class="second-perk-content">
-                  <h3 class="title h5-size second-perk">Our Vision</h3>
-                  <p class="paragraph second-perk">To be the leading our service provider, empowering communities with innovative solutions that drive economic growth.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="image-wrapper second-perks"><img src="{{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}}" srcset="{{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}} 500w, {{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}} 800w, {{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}} 1080w, {{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}} 1158w" data-w-id="6d9ed0b8-47c4-fcf0-cb72-3613121c0c08" sizes="(max-width: 479px) 93vw, (max-width: 767px) 94vw, (max-width: 991px) 720px, (max-width: 1919px) 55vw, 579px" alt="" class="bg second-perks"><img src="{{asset('landing/images/eshhun_3.png')}}" alt="Finance - App X Webflow Template" style="-webkit-transform:translate3d(0, 0, 0) scale3d(1.1, 1.1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 0, 0) scale3d(1.1, 1.1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 0, 0) scale3d(1.1, 1.1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 0, 0) scale3d(1.1, 1.1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" data-w-id="59ac52ee-430f-d264-1805-dfdae3bb015b" class="image second-perks"></div>
-        </div>
-      </div>
-    </div>
-    
-    <div class="section bg-neutral-200" hidden>
-      <div class="container-default w-container">
-        <div data-w-id="df14d219-661d-8ac7-8e8e-801b68272142" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" class="content-top blog-section">
-          <div class="split-content content-top-blog-section-left">
-            <h2 class="title blog-section">Articles &amp; News</h2>
-          </div>
-          <div class="split-content content-top-blog-section-right">
-            <a href="blog.html" class="button-secondary w-button">Browse articles</a>
-          </div>
-        </div>
-        <div class="w-dyn-list">
-          <div role="list" class="blog-section-grid w-dyn-items">
-            <div data-w-id="ffc0457e-dc89-d2fb-020d-7909cb9be4ac" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" role="listitem" class="post-item w-dyn-item">
-              <a href="#" class="card post w-inline-block">
-                <div class="image-wrapper card-post"><img src="" alt="" class="image card-post w-dyn-bind-empty"></div>
-                <div class="card-post-content">
-                  <h3 class="title card-post w-dyn-bind-empty"></h3>
-                  <div class="card-post-about-wrapper"><img src="" alt="" class="image card-post-about-author w-dyn-bind-empty">
-                    <div class="card-post-about-content">
-                      <div class="card-post-about-author-name w-dyn-bind-empty"></div>
-                      <div class="card-post-about-content-bottom">
-                        <div class="w-dyn-bind-empty"></div>
-                        <div class="card-post-about-content-bottom-divider"></div>
-                        <div class="card-post-about-reading-time-wrapper">
-                          <div class="w-dyn-bind-empty"></div>
-                          <div> min read</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </a>
-            </div>
-          </div>
-          <div class="card empty-state w-dyn-empty">
-            <div>No items found.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="section cta">
-      <div class="container-default w-container">
-        <div class="cta-main-wrapper">
-          <div data-w-id="800a1e5f-50e2-aff5-15c5-703b77d7c9e6" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" class="cta-wrapper">
-            <div class="cta-content">
-              <h2 data-w-id="2b06b3da-7964-8164-d243-a5954b50e82a" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" class="title neutral-100 cta">Maximize Your Time, Maximize Your Life</h2>
-              <div data-w-id="5790bd47-cad9-ded5-a759-5fd8436b9d70" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" class="_2-buttons cta">
-                <a href="https://www.apple.com/app-store/" target="_blank" class="button-primary download-app _2-buttons-button w-inline-block">
-                  <div class="download-app-wrapper">
-                    <div class="download-apple-icon"></div>
-                    <div>Download for iOS</div>
-                  </div>
-                </a>
-                <a href="https://play.google.com/" target="_blank" class="button-primary download-app w-inline-block">
-                  <div class="download-app-wrapper">
-                    <div class="download-android-icon"></div>
-                    <div>Download for Android</div>
-                  </div>
-                </a>
-              </div>
-            </div><img class="image cta" src="{{asset('landing/images/eshhun_4.png')}}" alt="Send Payments - App X Webflow Template" style="-webkit-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-moz-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);-ms-transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);transform:translate3d(0, 80px, 0) scale3d(1, 1, 1) rotateX(0) rotateY(0) rotateZ(0) skew(0, 0);opacity:0" sizes="(max-width: 479px) 76vw, (max-width: 991px) 363.9921875px, (max-width: 1919px) 37vw, 398.234375px" data-w-id="a99e4d98-7333-f71a-ac9b-534c75db9f5a" srcset="{{asset('landing/images/image-cta-app-x-template-p-500.png')}} 500w, {{asset('landing/images/eshhun_4.png')}} 789w">
-            <div class="cta-bg-wrapper"><img src="{{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}}" srcset="{{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}} 1080w, {{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}} 1600w, {{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}} 2000w, {{asset('landing/images/bg-home-hero-app-x-template-p-1080.jpeg')}} 2448w" data-w-id="51f986a3-a767-160c-08bc-f5882dd5c8ca" sizes="(max-width: 479px) 93vw, (max-width: 767px) 94vw, (max-width: 991px) 95vw, (max-width: 1919px) 96vw, 1224px" alt="" class="bg cta"></div>
-          </div>
-        </div>
-      </div>
-    </div>
+@endverbatim
 
 @endsection

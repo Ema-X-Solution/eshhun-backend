@@ -6,24 +6,31 @@
 @endif
 <head>
   <meta charset="utf-8">
-  <title>Eshhun - Logistic Platform</title>
-  <meta content="Presenting Appfly X, our latest App Webflow Template designed for iOS and Android apps looking to have an amazing website to start getting app downloads as easy as 1, 2, 3." name="description">
-  <meta content="Home - Appfly X - Webflow Ecommerce Website Template" property="og:title">
-  <meta content="Presenting Appfly X, our latest App Webflow Template designed for iOS and Android apps looking to have an amazing website to start getting app downloads as easy as 1, 2, 3." property="og:description">
-  <meta content="https://uploads-ssl.webflow.com/60b0fc1ddfea6980daf21a18/626b3eccd40a1c1788dadba1_open-graph-x-appfly-webflow-template.png" property="og:image">
-  <meta content="Home - Appfly X - Webflow Ecommerce Website Template" property="twitter:title">
-  <meta content="Presenting Appfly X, our latest App Webflow Template designed for iOS and Android apps looking to have an amazing website to start getting app downloads as easy as 1, 2, 3." property="twitter:description">
-  <meta content="https://uploads-ssl.webflow.com/60b0fc1ddfea6980daf21a18/626b3eccd40a1c1788dadba1_open-graph-x-appfly-webflow-template.png" property="twitter:image">
+  <title>@yield('title', 'Eshhun - Effortless Transport & Logistics in Oman')</title>
+  <meta name="description" content="@yield('description', 'Eshhun is your all-in-one transportation and logistics app in Oman. Book a pick up, canter or lorry in seconds, track your shipment live, and pay easily from the app.')">
+  <meta property="og:title" content="@yield('og_title', 'Eshhun - Effortless Transport & Logistics in Oman')">
+  <meta property="og:site_name" content="Eshhun">
+  <meta property="og:url" content="@yield('canonical', 'https://eshhun.om/')">
+  <link rel="canonical" href="@yield('canonical', 'https://eshhun.om/')">
+  <meta property="og:description" content="@yield('description', 'Eshhun is your all-in-one transportation and logistics app in Oman. Book a pick up, canter or lorry in seconds, track your shipment live, and pay easily from the app.')">
+  <meta property="og:image" content="@yield('og_image', 'https://eshhun.om/images/og-eshhun.png')">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Eshhun - Effortless Transport & Logistics in Oman">
+  <meta name="twitter:title" content="@yield('og_title', 'Eshhun - Effortless Transport & Logistics in Oman')">
+  <meta name="twitter:description" content="@yield('description', 'Eshhun is your all-in-one transportation and logistics app in Oman. Book a pick up, canter or lorry in seconds, track your shipment live, and pay easily from the app.')">
+  <meta name="twitter:image" content="@yield('og_image', 'https://eshhun.om/images/og-eshhun.png')">
   <meta property="og:type" content="website">
-  <meta content="summary_large_image" name="twitter:card">
+  <meta name="twitter:card" content="summary_large_image">
   <meta content="width=device-width, initial-scale=1" name="viewport">
   <meta content="Webflow" name="generator">
   <link href="{{asset('landing/css/normalize.css')}}" rel="stylesheet" type="text/css">
   <link href="{{asset('landing/css/webflow.css')}}" rel="stylesheet" type="text/css">
   <link href="{{asset('landing/css/houtarous-dynamite-site-da0295c5a224374.webflow.css')}}" rel="stylesheet" type="text/css">
   <script type="text/javascript">!function(o,c){var n=c.documentElement,t=" w-mod-";n.className+=t+"js",("ontouchstart"in o||o.DocumentTouch&&c instanceof DocumentTouch)&&(n.className+=t+"touch")}(window,document);</script>
-  <link href="{{asset('images/land_logo.png')}}" rel="shortcut icon" type="image/x-icon">
-  <link href="{{asset('landing/images/webclip.png')}}" rel="apple-touch-icon">
+  <link rel="icon" href="{{asset('images/favicon.ico')}}" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{asset('images/favicon-32.png')}}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{asset('images/apple-touch-icon.png')}}">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
@@ -66,7 +73,7 @@ a.footer-nav-link {
     border-top: 1px solid #3e3e3e;
       
   }
-      body {
+      html:not([data-theme="light"]) body {
         background-color:#121212 !important;
         color: #fffffff !important;
         font-family: Thicccboi, sans-serif;
@@ -74,25 +81,25 @@ a.footer-nav-link {
         font-weight: 500;
         line-height: 1.611em;
     }
-    h1,h2,h3,h4,h5,h6,a {
+    html:not([data-theme="light"]) h1,html:not([data-theme="light"]) h2,html:not([data-theme="light"]) h3,html:not([data-theme="light"]) h4,html:not([data-theme="light"]) h5,html:not([data-theme="light"]) h6,html:not([data-theme="light"]) a {
     color: #ffffff !important;
         
     }
     
-    .bg.header {
+    html:not([data-theme="light"]) .bg.header {
     background-color: #121212 !important;
         
     }
     
-    .card {
+    html:not([data-theme="light"]) .card {
     background-color: #282828 !important;
         
     }
     
-    p{
+    html:not([data-theme="light"]) p{
         color: #d7d7d7;
     }
-    .bg-neutral-200 {
+    html:not([data-theme="light"]) .bg-neutral-200 {
         background-color: #1a1919 !important;
     }
     li.nav-item-wrapper a {
@@ -157,6 +164,12 @@ a.footer-nav-link {
                 }
             </style>
         @endif
+  <style>
+    .brand .logo-dark, .footer-logo-container .logo-dark{display:none}
+    html[data-theme="dark"] .brand .logo-light, html[data-theme="dark"] .footer-logo-container .logo-light{display:none}
+    html[data-theme="dark"] .brand .logo-dark, html[data-theme="dark"] .footer-logo-container .logo-dark{display:block}
+  </style>
+  @stack('head')
 </head>
 <body>
   <div class="page-wrapper">
@@ -164,7 +177,7 @@ a.footer-nav-link {
       <div class="container-default w-container">
         <div class="header-wrapper">
           <div class="split-content header-right">
-            <a href="/" aria-current="page" class="brand w-nav-brand w--current"><img src="{{asset('images/land_logo.png')}}" alt="Appfly X Webflow Template - Logo" class="header-logo"></a>
+            <a href="/" aria-current="page" class="brand w-nav-brand w--current"><img src="{{asset('images/eshhun-logo-dark.png')}}" alt="Eshhun" class="header-logo logo-light"><img src="{{asset('images/eshhun-logo-white.png')}}" alt="Eshhun" class="header-logo logo-dark"></a>
           </div>
           <div class="split-content header-center">
             <nav role="navigation" class="nav-menu w-nav-menu">
@@ -265,6 +278,12 @@ a.footer-nav-link {
             </div>
           </div>
           <div class="split-content header-left">
+@if(request()->is('/'))
+            <button class="tgl" id="themeToggle" type="button" aria-label="Switch theme">
+              <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
+              <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/></svg>
+            </button>
+            @endif
             <a href="https://www.apple.com/app-store/" target="_blank" class="button-primary header-button w-button">Download</a>
             <div class="menu-button w-nav-button">
               <div class="header-menu-button-icon-wrapper">
@@ -289,7 +308,7 @@ a.footer-nav-link {
         <div class="footer-wrapper">
           <div data-w-id="0a603cb5-369c-00f7-72ab-607afee37b9d" class="footer-content-top">
              <div class="footer-main-content">
-              <a href="/" aria-current="page" class="footer-logo-container w-inline-block w--current"><img src="{{asset('images/land_logo.png')}}" alt="Appfly X Webflow Template - Logo" class="footer-logo"></a>
+              <a href="/" aria-current="page" class="footer-logo-container w-inline-block w--current"><img src="{{asset('images/eshhun-logo-dark.png')}}" alt="Eshhun" class="footer-logo logo-light"><img src="{{asset('images/eshhun-logo-white.png')}}" alt="Eshhun" class="footer-logo logo-dark"></a>
               <p class="paragraph footer-main-content-parargraph">Eshhun is your all-in-one transportation and logistics app designed to connect drivers and users seamlessly.</p>
             </div>
             <div class="footer-nav-wrapper">
