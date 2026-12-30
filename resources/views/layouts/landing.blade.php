@@ -183,16 +183,16 @@ a.footer-nav-link {
             <nav role="navigation" class="nav-menu w-nav-menu">
               <ul role="list" class="header-navigation">
                 <li class="nav-item-wrapper">
-                  <a href="#home" aria-current="page" class="nav-link w--current">Home</a>
+                  <a href="{{ request()->is('/') ? '#home' : '/#home' }}" aria-current="page" class="nav-link w--current">Home</a>
                 </li>
                 <li class="nav-item-wrapper">
-                  <a href="#features" class="nav-link">Features</a>
+                  <a href="{{ request()->is('/') ? '#features' : '/#features' }}" class="nav-link">Features</a>
                 </li>
                 <li class="nav-item-wrapper">
-                  <a href="#services" class="nav-link">Services</a>
+                  <a href="{{ request()->is('/') ? '#services' : '/#services' }}" class="nav-link">Services</a>
                 </li>
                 <li class="nav-item-wrapper">
-                  <a href="#ourvalue" class="nav-link">Our Value</a>
+                  <a href="{{ request()->is('/') ? '#ourvalue' : '/#ourvalue' }}" class="nav-link">Our Value</a>
                 </li>
                 <li class="nav-item-wrapper button-mobile">
                   <a href="https://www.apple.com/app-store/" target="_blank" class="button-primary header-button mobile w-button">Download</a>
