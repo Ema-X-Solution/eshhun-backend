@@ -466,16 +466,23 @@ class UserController extends Controller
             unset($input['password']);
         }
 
-        $user = User::where('contact_number', $input['contact_number'])->first();
+        // The route is authenticated, so the account being completed is the one
+        // the token belongs to. The posted contact_number can no longer choose
+        // whose profile is written.
+        $user = $request->user();
 
-        if ($user) {
-            $user->update($input);
-        } else {
-            if (empty($input['email'])) {
-                $input['email'] = $input['contact_number'] . '@eshhun.local';
-            }
-            $user = User::create($input);
+        if ($user == null) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => [
+                    'message' => 'Unauthenticated.',
+                ],
+                'error_description_key' => 'Unauthenticated',
+                'error_description' => 'Unauthenticated.',
+            ], 401);
         }
+
+        $user->update($input);
 
         if (!$user->hasRole($input['user_type'])) {
             $user->assignRole($input['user_type']);

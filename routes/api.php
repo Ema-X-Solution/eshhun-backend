@@ -31,7 +31,6 @@ Route::get('test/push',[API\UserController::class, 'testPush']);
 
 
 Route::post('register',[API\UserController::class, 'register']);
-Route::post('driver-register',[API\UserController::class, 'driverRegister']);
 Route::post('login',[API\UserController::class,'login']);
 Route::post('forget-password',[ API\UserController::class,'forgetPassword']);
 Route::post('social-login',[ API\UserController::class, 'socialLogin' ]);
@@ -73,6 +72,8 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
     Route::get('save-payment/{id}', [ API\PaymentController::class, 'paymentSave'] );
 
     Route::post('check/driver',[API\UserController::class, 'driverCheck']);
+
+    Route::post('driver-register',[API\UserController::class, 'driverRegister']);
 
     Route::post('send-sms',[API\UserController::class, 'sendSms']);
 
