@@ -27,29 +27,18 @@ class DriverRequest extends FormRequest
      */
     public function rules()
     {
-        $method = strtolower($this->method());
-        $user_id = $this->route()->driver;
+        $route = $this->route();
+        $user_id = ($route && $route->hasParameter('driver')) ? $route->parameter('driver') : null;
+        $ignore = $user_id ? ',' . $user_id : '';
 
-        $rules = [];
-        // switch ($method) {
-        //     case 'post':
-        //         $rules = [
-        //             'username' => 'required|unique:users,username',
-        //             'password' => 'required|min:8',
-        //             'email' => 'required|email|unique:users,email',
-        //             'contact_number' => 'required|max:20|unique:users,contact_number',
-        //         ];
-        //         break;
-        //     case 'patch':
-        //         $rules = [
-        //             'username'  => 'required|unique:users,username,'.$user_id,
-        //             'email'     => 'required|email|unique:users,email,'.$user_id,
-        //             'contact_number' => 'required|max:20|unique:users,contact_number,'.$user_id,
-        //         ];
-        //         break;
-        // }
-
-        return $rules;
+        // The unique index on users stops a duplicate at the database, which
+        // surfaces as a 500 on the form. Catch it here instead, ignoring the
+        // record being edited so a user can keep their own values.
+        return [
+            'email'          => 'nullable|email|unique:users,email' . $ignore,
+            'username'       => 'nullable|unique:users,username' . $ignore,
+            'contact_number' => 'nullable|max:20|unique:users,contact_number' . $ignore,
+        ];
     }
 
     public function messages()
