@@ -33,6 +33,7 @@ class User extends Authenticatable implements HasMedia
         'password',
         'remember_token',
         'otp',
+        'otp_created_at',
     ];
 
     /**
@@ -49,6 +50,7 @@ class User extends Authenticatable implements HasMedia
         'is_verified_driver'=> 'integer',
         'is_online'         => 'integer',
         'last_location_update_at'   => 'datetime',
+        'otp_created_at'            => 'datetime',
     ];
 
     public function userDetail() {

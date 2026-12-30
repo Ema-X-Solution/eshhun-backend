@@ -152,6 +152,7 @@ class UserController extends Controller
             ]);
         }
         $user->otp = $otp;
+        $user->otp_created_at = now();
         $user->save();
 
         if ($isReviewAccount) {
@@ -285,6 +286,29 @@ class UserController extends Controller
         //     ], 400);
         // }
         
+        // A code is only valid for 5 minutes. A code issued before this check
+        // existed has no timestamp, so it counts as expired and the user simply
+        // asks for a new one.
+        if ($user) {
+            $issued_at = $user->otp_created_at;
+            if ($issued_at === null || $issued_at->lt(now()->subMinutes(5))) {
+                \Log::info('expired OTP rejected', [
+                    'contact_number' => (string) $request->contact_number,
+                    'issued_at' => $issued_at ? $issued_at->toDateTimeString() : null,
+                    'ip' => $request->ip(),
+                ]);
+
+                return response()->json([
+                    'is_succeeded' => false,
+                    'response_data' => [
+                        'message' => 'Wrong otp'
+                    ],
+                    'error_description_key' => 'Invalid OTP',
+                    'error_description' => 'Invalid OTP or contact number.',
+                ], 400);
+            }
+        }
+
         if (!$user) {
             return response()->json([
                 'is_succeeded' => false,
