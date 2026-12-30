@@ -1,7 +1,7 @@
 @extends('layouts.landing')
 
-@section('title', 'Eshhun - Effortless Transport & Logistics in Oman')
-@section('description', 'Eshhun is your all-in-one transportation and logistics app in Oman. Book a pick up, canter or lorry in seconds, track your shipment live, and pay easily from the app.')
+@section('title', __('landing.meta_title'))
+@section('description', __('landing.meta_desc'))
 
 @push('head')
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -282,12 +282,40 @@ html[data-theme] .header-menu-button-icon-top,html[data-theme] .header-menu-butt
 html[data-theme] .nav-menu{background:var(--bg)}
 
 /* theme toggle */
-html[data-theme] .tgl{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;border:1px solid var(--line2);background:var(--btnGhostBg);color:var(--text);cursor:pointer;padding:0;margin-right:12px;transition:background .2s,border-color .2s}
+html[data-theme] .tgl{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;border:1px solid var(--line2);background:var(--btnGhostBg);color:var(--text);cursor:pointer;padding:0;margin:0;transition:background .2s,border-color .2s}
 html[data-theme] .tgl:hover{background:var(--panel2);border-color:var(--line2)}
 html[data-theme] .tgl svg{width:18px;height:18px}
 html[data-theme] .tgl .sun{display:none}
 html[data-theme="dark"] .tgl .moon{display:none}
 html[data-theme="dark"] .tgl .sun{display:block}
+
+/* header action spacing: gap on the container so LTR and RTL match */
+html[data-theme] .split-content.header-left{gap:12px}
+html[data-theme] .split-content.header-left>.tgl,
+html[data-theme] .split-content.header-left>.lang-switch,
+html[data-theme] .split-content.header-left>.header-button{margin:0}
+@media(max-width:991px){html[data-theme] .split-content.header-left{gap:8px}}
+
+/* language switch */
+html[data-theme] .lang-switch{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--line2);background:var(--btnGhostBg)}
+html[data-theme] .lang-opt{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:32px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:.03em;color:var(--nav);text-decoration:none;line-height:1}
+html[data-theme] .lang-opt:hover{color:var(--text)}
+html[data-theme] .lang-opt.is-on{background:var(--amber);color:#12161E}
+
+/* ===== RTL (Arabic) ===== */
+html[dir="rtl"] body,html[dir="rtl"] .eh{font-family:'Tajawal',Inter,system-ui,-apple-system,sans-serif}
+html[dir="rtl"] .eh h1,html[dir="rtl"] .eh h2,html[dir="rtl"] .eh h3,html[dir="rtl"] .eh h4{font-family:'Tajawal','Space Grotesk',sans-serif;letter-spacing:0;line-height:1.32}
+html[dir="rtl"] .eh .hero-meta .note{margin-left:0;margin-inline-start:8px}
+html[dir="rtl"] .eh .frow b{margin-left:0;margin-inline-start:auto}
+html[dir="rtl"] .eh .book .input-group-text{left:auto;right:6px}
+html[dir="rtl"] .eh .book .input-group .form-control{padding-left:12px;padding-right:44px}
+html[dir="rtl"] .eh .box-chip,html[dir="rtl"] .eh .box-t{text-align:right}
+html[dir="rtl"] .eh .sz{direction:ltr;unicode-bidi:isolate;text-align:right}
+html[dir="rtl"] .eh .btn .ic{transform:scaleX(-1)}
+html[dir="rtl"] .eh .float{left:auto;right:-44px}
+html[dir="rtl"] .eh .cta-box:after{right:auto;left:-180px}
+html[dir="rtl"] .lang-switch{direction:ltr}
+html[dir="rtl"] .eh .hero-grid .btnrow,html[dir="rtl"] .eh .hero-meta{direction:rtl}
 
 /* footer */
 html[data-theme] .footer{background:var(--foot);border-top:1px solid var(--footLine);color:var(--footText);padding:56px 0 0}
@@ -343,20 +371,20 @@ try{localStorage.setItem(k,n);}catch(e){}});
 
 
 <div class="hero"><div class="wrap"><div class="hero-grid"><div>
-      <div class="eyebrow"><i></i>Transport &amp; Logistics &middot; Oman</div>
-      <h1>Effortless Transport &amp; Logistics at Your Fingertips</h1>
-      <p class="lede">Whether you’re a driver looking for opportunities or a user in need of reliable transport and logistics services, Eshhun brings it all together in one app.</p>
-      <div class="btnrow"><a class="btn btn-amber" href="#"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M16.4 12.7c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2 2.5 2 1 0 1.4-.6 2.6-.6s1.6.6 2.6.6 1.8-1 2.4-2c.8-1.1 1.1-2.2 1.1-2.3-.1 0-2.1-.8-2.1-3.1zM14.6 6.2c.5-.6.9-1.5.8-2.4-.8 0-1.7.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.5 2.3-1.2z"/></svg></span>Download for iOS</a>
-      <a class="btn btn-ghost" href="https://play.google.com/store/apps/details?id=com.eshhun.logisticservice" target="_blank" rel="noopener"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M4.5 3.2v17.6c0 .4.4.6.7.4l14-8.8c.3-.2.3-.6 0-.8l-14-8.8c-.3-.2-.7 0-.7.4z"/></svg></span>Download for Android</a></div>
-      <div class="hero-meta"><span class="tag">Pick up</span><span class="tag">Canter</span><span class="tag">Lorry</span>
-      <span class="note">11 vehicle types</span></div></div><div class="book"><div class="book-top"><h3>Make Transport Request</h3><span class="live">Live</span></div>                  <form class="transport-request">
+      <div class="eyebrow"><i></i>{{ __('landing.hero_eyebrow') }}</div>
+      <h1>{{ __('landing.hero_title') }}</h1>
+      <p class="lede">{{ __('landing.hero_sub') }}</p>
+      <div class="btnrow"><a class="btn btn-amber" href="#"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M16.4 12.7c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2 2.5 2 1 0 1.4-.6 2.6-.6s1.6.6 2.6.6 1.8-1 2.4-2c.8-1.1 1.1-2.2 1.1-2.3-.1 0-2.1-.8-2.1-3.1zM14.6 6.2c.5-.6.9-1.5.8-2.4-.8 0-1.7.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.5 2.3-1.2z"/></svg></span>{{ __('landing.btn_ios') }}</a>
+      <a class="btn btn-ghost" href="https://play.google.com/store/apps/details?id=com.eshhun.logisticservice" target="_blank" rel="noopener"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M4.5 3.2v17.6c0 .4.4.6.7.4l14-8.8c.3-.2.3-.6 0-.8l-14-8.8c-.3-.2-.7 0-.7.4z"/></svg></span>{{ __('landing.btn_android') }}</a></div>
+      <div class="hero-meta"><span class="tag">{{ __('landing.type_pickup') }}</span><span class="tag">{{ __('landing.type_canter') }}</span><span class="tag">{{ __('landing.type_lorry') }}</span>
+      <span class="note">{{ __('landing.hero_meta_types') }}</span></div></div><div class="book"><div class="book-top"><h3>{{ __('landing.form_title') }}</h3><span class="live">{{ __('landing.form_live') }}</span></div>                  <form class="transport-request">
                 
                     <!-- Pickup -->
                     <div class="mb-3">
-                      <label class="form-label">Pickup Location</label>
+                      <label class="form-label">{{ __('landing.label_pickup') }}</label>
                       <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-geo-alt-fill"></i></span>
-                        <input type="text" class="form-control" placeholder="Choose pickup address on map" id="pickupAddress" readonly onclick="openMap('pickup')">
+                        <input type="text" class="form-control" placeholder="{{ __('landing.ph_pickup') }}" id="pickupAddress" readonly onclick="openMap('pickup')">
                       </div>
                     </div>
                 
@@ -365,10 +393,10 @@ try{localStorage.setItem(k,n);}catch(e){}});
                 
                     <!-- Drop -->
                     <div class="mb-3">
-                      <label class="form-label">Drop Location</label>
+                      <label class="form-label">{{ __('landing.label_drop') }}</label>
                       <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-geo-alt-fill"></i></span>
-                        <input type="text" class="form-control" placeholder="Choose drop address on map" id="dropAddress" readonly onclick="openMap('drop')">
+                        <input type="text" class="form-control" placeholder="{{ __('landing.ph_drop') }}" id="dropAddress" readonly onclick="openMap('drop')">
                       </div>
                     </div>
                 
@@ -384,124 +412,124 @@ try{localStorage.setItem(k,n);}catch(e){}});
                 
                       <!-- Vehicle Type -->
                       <div class="mb-3">
-                        <label class="form-label">Vehicle Type</label>
+                        <label class="form-label">{{ __('landing.label_vehicle') }}</label>
                         <div id="mainServiceContainer" class="vehicle-scroll"></div>
                         <input type="hidden" id="vehicleType" name="vehicleType">
                       </div>
                 
                       <!-- Sub Vehicle Type -->
                       <div class="mb-3">
-                        <label class="form-label">Sub Vehicle Type</label>
+                        <label class="form-label">{{ __('landing.label_subvehicle') }}</label>
                         <div id="subServiceContainer" class="vehicle-scroll"></div>
                         <input type="hidden" id="subVehicleType" name="subVehicleType">
                       </div>
                 
                       <!-- Helpers -->
                       <div class="mb-3">
-                        <label for="helperCount" class="form-label">Number of Helpers</label>
+                        <label for="helperCount" class="form-label">{{ __('landing.label_helpers') }}</label>
                         <input type="number" class="form-control" id="helperCount" min="0" value="0">
                       </div>
                 
                       <!-- Load Type -->
                       <div class="mb-3">
-                        <label class="form-label">Load Type</label>
+                        <label class="form-label">{{ __('landing.label_load') }}</label>
                         <select id="loadTypeDropdown" class="form-select">
-                          <option value="">Select Load Type</option>
+                          <option value="">{{ __('landing.load_placeholder') }}</option>
                         </select>
                       </div>
                 
                       <!-- Value -->
                       <div class="mb-3">
-                        <label for="value" class="form-label">Value (OMR)</label>
-                        <input type="number" class="form-control" id="value" placeholder="Goods Value">
+                        <label for="value" class="form-label">{{ __('landing.label_value') }}</label>
+                        <input type="number" class="form-control" id="value" placeholder="{{ __('landing.ph_goods_value') }}">
                       </div>
                 
                       <!-- Estimated Price -->
-                      <p id="estimatedPrice" class="fw-bold text-primary" hidden>Estimated: -</p>
+                      <p id="estimatedPrice" class="fw-bold text-primary" hidden>{{ __('landing.estimated') }}</p>
                 
                       <!-- Submit Button -->
-                      <button type="submit" class="btn w-100 text-white" style="background-color: #ffb11c;">Submit Request</button>
+                      <button type="submit" class="btn w-100 text-white" style="background-color: #ffb11c;">{{ __('landing.btn_submit') }}</button>
                     </div>
                 
                   </form>
-<button id="logoutBtn" onclick="logoutUser()">Logout</button></div></div></div></div>
+<button id="logoutBtn" onclick="logoutUser()">{{ __('landing.btn_logout') }}</button></div></div></div></div>
 
 
 <section id="features"><div class="wrap">
-  <div class="shead"><div><span class="kicker">Features</span><h2>Why Choose Eshhun?</h2></div>
-  <a class="btn btn-ghost btn-sm" href="#">Browse features <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
-  <div class="fgrid"><div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></div><h3>Make Transport Request</h3><p>Book a pickup and drop location in seconds and get matched with the right vehicle for the job.</p></div>
-<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3.5"/></svg></div><h3>Real-Time Tracking</h3><p>Stay informed with live GPS tracking that lets you monitor your delivery status and driver location in real-time.</p></div>
-<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></div><h3>Multi-Service Platform</h3><p>Access a range of services from transportation to logistics, all within a single, user-friendly app designed for both drivers and users.</p></div>
-<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12l1-8z"/></svg></div><h3>Instant Booking</h3><p>Enjoy hassle-free, instant booking options that connect you with drivers or logistics services in seconds, no matter where you are.</p></div>
-<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v5.9c0 4.3 3.1 8 7.5 9.7 4.4-1.7 7.5-5.4 7.5-9.7V5.6L12 2.8z"/><path d="M8.6 11.8l2.3 2.4 4.4-4.4"/></svg></div><h3>Secure Payment Options</h3><p>Benefit from secure and flexible payment methods, ensuring a smooth transaction experience every time you use the app.</p></div>
-<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.5 9.6l5.9-.8L12 3.4z"/></svg></div><h3>User Ratings &amp; Feedback</h3><p>Rate your experience and read reviews from other users, helping to maintain high service standards and build trust within the community.</p></div></div></div></section>
+  <div class="shead"><div><span class="kicker">{{ __('landing.kicker_features') }}</span><h2>{{ __('landing.features_title') }}</h2></div>
+  <a class="btn btn-ghost btn-sm" href="#">{{ __('landing.btn_browse_features') }} <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
+  <div class="fgrid"><div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></div><h3>{{ __('landing.f1_title') }}</h3><p>{{ __('landing.f1_desc') }}</p></div>
+<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3.5"/></svg></div><h3>{{ __('landing.f2_title') }}</h3><p>{{ __('landing.f2_desc') }}</p></div>
+<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></div><h3>{{ __('landing.f3_title') }}</h3><p>{{ __('landing.f3_desc') }}</p></div>
+<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12l1-8z"/></svg></div><h3>{{ __('landing.f4_title') }}</h3><p>{{ __('landing.f4_desc') }}</p></div>
+<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v5.9c0 4.3 3.1 8 7.5 9.7 4.4-1.7 7.5-5.4 7.5-9.7V5.6L12 2.8z"/><path d="M8.6 11.8l2.3 2.4 4.4-4.4"/></svg></div><h3>{{ __('landing.f5_title') }}</h3><p>{{ __('landing.f5_desc') }}</p></div>
+<div class="card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.5 9.6l5.9-.8L12 3.4z"/></svg></div><h3>{{ __('landing.f6_title') }}</h3><p>{{ __('landing.f6_desc') }}</p></div></div></div></section>
 
 <section class="svc" id="services"><div class="wrap">
-  <div class="shead"><div><span class="kicker">Fleet</span><h2>Our Quality Logistics Services</h2><p>we pride ourselves on delivering high-quality logistics services that are reliable.</p></div></div>
+  <div class="shead"><div><span class="kicker">{{ __('landing.kicker_fleet') }}</span><h2>{{ __('landing.fleet_title') }}</h2><p>{{ __('landing.fleet_sub') }}</p></div></div>
   <div class="fleet">
     <article class="fleet-card">
       <div class="fleet-art"><img class="fleet-hero" src="{{asset('storage/app/public/123/pickUp.png')}}" alt="Pick up"></div>
-      <div class="fleet-top"><h3>Pick up</h3><span class="fleet-count">1 vehicle</span></div>
+      <div class="fleet-top"><h3>{{ __('landing.type_pickup') }}</h3><span class="fleet-count">{{ __('landing.fleet_count_1') }}</span></div>
       <div class="fleet-rule"></div>
       <div class="fleet-boxes one">
         <button type="button" class="box-chip is-active" data-img="{{asset('storage/app/public/123/pickUp.png')}}">
           <img class="box-ic" src="{{asset('storage/app/public/123/pickUp.png')}}" alt="">
-          <span class="box-t"><span class="nm">Pick up</span><span class="sz">(1.5 - 2.0 m)</span></span>
+          <span class="box-t"><span class="nm">{{ __('landing.type_pickup') }}</span><span class="sz">(1.5 - 2.0 m)</span></span>
         </button>
       </div>
     </article>
     <article class="fleet-card">
       <div class="fleet-art"><img class="fleet-hero" src="{{asset('storage/app/public/125/canter-Closed-box.png')}}" alt="Canter"></div>
-      <div class="fleet-top"><h3>Canter</h3><span class="fleet-count">5 vehicles</span></div>
+      <div class="fleet-top"><h3>{{ __('landing.type_canter') }}</h3><span class="fleet-count">{{ __('landing.fleet_count_5') }}</span></div>
       <div class="fleet-rule"></div>
       <div class="fleet-boxes">
         <button type="button" class="box-chip is-active" data-img="{{asset('storage/app/public/125/canter-Closed-box.png')}}">
           <img class="box-ic" src="{{asset('storage/app/public/125/canter-Closed-box.png')}}" alt="">
-          <span class="box-t"><span class="nm">Closed box</span><span class="sz">(3.5 - 4.0 m)</span></span>
+          <span class="box-t"><span class="nm">{{ __('landing.box_closed') }}</span><span class="sz">(3.5 - 4.0 m)</span></span>
         </button>
         <button type="button" class="box-chip" data-img="{{asset('storage/app/public/127/canter-Refrigerator.png')}}">
           <img class="box-ic" src="{{asset('storage/app/public/127/canter-Refrigerator.png')}}" alt="">
-          <span class="box-t"><span class="nm">Refrigerator</span><span class="sz">(3.5 - 4.0 m)</span></span>
+          <span class="box-t"><span class="nm">{{ __('landing.box_fridge') }}</span><span class="sz">(3.5 - 4.0 m)</span></span>
         </button>
         <button type="button" class="box-chip" data-img="{{asset('storage/app/public/128/canter-Open-box.png')}}">
           <img class="box-ic" src="{{asset('storage/app/public/128/canter-Open-box.png')}}" alt="">
-          <span class="box-t"><span class="nm">Open box</span><span class="sz">(3.5 - 4.0 m)</span></span>
+          <span class="box-t"><span class="nm">{{ __('landing.box_open') }}</span><span class="sz">(3.5 - 4.0 m)</span></span>
         </button>
         <button type="button" class="box-chip" data-img="{{asset('storage/app/public/129/canter-Open-box-with-crane.png')}}">
           <img class="box-ic" src="{{asset('storage/app/public/129/canter-Open-box-with-crane.png')}}" alt="">
-          <span class="box-t"><span class="nm">Open box with crane</span><span class="sz">(3.5 - 4.0 m)</span></span>
+          <span class="box-t"><span class="nm">{{ __('landing.box_crane') }}</span><span class="sz">(3.5 - 4.0 m)</span></span>
         </button>
         <button type="button" class="box-chip" data-img="{{asset('storage/app/public/130/canter-Recovery-flat-bed.png')}}">
           <img class="box-ic" src="{{asset('storage/app/public/130/canter-Recovery-flat-bed.png')}}" alt="">
-          <span class="box-t"><span class="nm">Recovery flat bed</span><span class="sz">(5.5 - 6.0 m)</span></span>
+          <span class="box-t"><span class="nm">{{ __('landing.box_recovery') }}</span><span class="sz">(5.5 - 6.0 m)</span></span>
         </button>
       </div>
     </article>
     <article class="fleet-card">
       <div class="fleet-art"><img class="fleet-hero" src="{{asset('storage/app/public/134/lorry2.png')}}" alt="Lorry"></div>
-      <div class="fleet-top"><h3>Lorry</h3><span class="fleet-count">5 vehicles</span></div>
+      <div class="fleet-top"><h3>{{ __('landing.type_lorry') }}</h3><span class="fleet-count">{{ __('landing.fleet_count_5') }}</span></div>
       <div class="fleet-rule"></div>
       <div class="fleet-boxes">
         <button type="button" class="box-chip is-active" data-img="{{asset('storage/app/public/134/lorry2.png')}}">
           <img class="box-ic" src="{{asset('storage/app/public/134/lorry2.png')}}" alt="">
-          <span class="box-t"><span class="nm">Closed box</span><span class="sz">(6.5 - 7.0 m)</span></span>
+          <span class="box-t"><span class="nm">{{ __('landing.box_closed') }}</span><span class="sz">(6.5 - 7.0 m)</span></span>
         </button>
         <button type="button" class="box-chip" data-img="{{asset('storage/app/public/133/lorry.png')}}">
           <img class="box-ic" src="{{asset('storage/app/public/133/lorry.png')}}" alt="">
-          <span class="box-t"><span class="nm">Refrigerator</span><span class="sz">(6.5 - 7.0 m)</span></span>
+          <span class="box-t"><span class="nm">{{ __('landing.box_fridge') }}</span><span class="sz">(6.5 - 7.0 m)</span></span>
         </button>
         <button type="button" class="box-chip" data-img="{{asset('storage/app/public/136/lorry-open-box.png')}}">
           <img class="box-ic" src="{{asset('storage/app/public/136/lorry-open-box.png')}}" alt="">
-          <span class="box-t"><span class="nm">Open box</span><span class="sz">(6.5 - 7.0 m)</span></span>
+          <span class="box-t"><span class="nm">{{ __('landing.box_open') }}</span><span class="sz">(6.5 - 7.0 m)</span></span>
         </button>
         <button type="button" class="box-chip" data-img="{{asset('storage/app/public/137/lorry-Open-box-with-crane.png')}}">
           <img class="box-ic" src="{{asset('storage/app/public/137/lorry-Open-box-with-crane.png')}}" alt="">
-          <span class="box-t"><span class="nm">Open box with crane</span><span class="sz">(6.5 - 7.0 m)</span></span>
+          <span class="box-t"><span class="nm">{{ __('landing.box_crane') }}</span><span class="sz">(6.5 - 7.0 m)</span></span>
         </button>
         <button type="button" class="box-chip" data-img="{{asset('storage/app/public/138/lorry-recovory.png')}}">
           <img class="box-ic" src="{{asset('storage/app/public/138/lorry-recovory.png')}}" alt="">
-          <span class="box-t"><span class="nm">Recovery flat bed</span><span class="sz">(7.5 - 9.0 m)</span></span>
+          <span class="box-t"><span class="nm">{{ __('landing.box_recovery') }}</span><span class="sz">(7.5 - 9.0 m)</span></span>
         </button>
       </div>
     </article>
@@ -524,23 +552,23 @@ try{localStorage.setItem(k,n);}catch(e){}});
 </div></section>
 
 <section><div class="wrap pay-grid">
-  <div><span class="kicker">Payments</span><h2>Send and Receive Payments Easily</h2><div class="pay-items"><div class="pay-item"><div class="n">01</div><div><h3>Seamless Transactions</h3><p>Enjoy quick and secure payment processing that allows users to send and receive payments effortlessly within the app.</p></div></div><div class="pay-item"><div class="n">02</div><div><h3>Multiple Payment Options</h3><p>Choose from a variety of payment methods, including credit/debit cards, e-wallets, and bank transfers, ensuring convenience and flexibility for all users.</p></div></div></div></div>
+  <div><span class="kicker">{{ __('landing.kicker_payments') }}</span><h2>{{ __('landing.pay_title') }}</h2><div class="pay-items"><div class="pay-item"><div class="n">01</div><div><h3>{{ __('landing.pay1_title') }}</h3><p>{{ __('landing.pay1_desc') }}</p></div></div><div class="pay-item"><div class="n">02</div><div><h3>{{ __('landing.pay2_title') }}</h3><p>{{ __('landing.pay2_desc') }}</p></div></div></div></div>
   <div class="pay-visual"><img class="phone" src="{{asset('landing/images/eshhun_4.png')}}" alt="Eshhun payments"></div>
 </div></section>
 
 <section id="ourvalue" style="background:var(--panel3);border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap">
-  <span class="kicker">About Eshhun</span><h2>Our Purpose and Future</h2><p class="purpose-intro">At Eshhun, our purpose is to create a seamless transportation and logistics experience for users and drivers alike.</p>
+  <span class="kicker">{{ __('landing.kicker_about') }}</span><h2>{{ __('landing.about_title') }}</h2><p class="purpose-intro">{{ __('landing.about_intro') }}</p>
   <div class="purpose-grid">
-    <div class="purpose-card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.4"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></div><h3>Our Mission</h3><p>To revolutionize our services by providing an all-in-one platform that connects drivers and users seamlessly.</p></div>
-    <div class="purpose-card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></div><h3>Our Vision</h3><p>To be the leading our service provider, empowering communities with innovative solutions that drive economic growth.</p></div>
+    <div class="purpose-card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.4"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></div><h3>{{ __('landing.mission_title') }}</h3><p>{{ __('landing.mission_desc') }}</p></div>
+    <div class="purpose-card"><div class="ibox"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></div><h3>{{ __('landing.vision_title') }}</h3><p>{{ __('landing.vision_desc') }}</p></div>
   </div></div></section>
 
-<div class="articles"><div class="wrap articles-in"><h2>Articles &amp; News</h2>
-  <a class="btn btn-ghost btn-sm" href="#">Browse articles <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div></div>
+<div class="articles"><div class="wrap articles-in"><h2>{{ __('landing.articles_title') }}</h2>
+  <a class="btn btn-ghost btn-sm" href="#">{{ __('landing.btn_browse_articles') }} <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div></div>
 
-<div class="cta"><div class="wrap"><div class="cta-box"><h2>Maximize Your Time, Maximize Your Life</h2>
-  <div class="btnrow"><a class="btn btn-dark" href="#"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M16.4 12.7c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2 2.5 2 1 0 1.4-.6 2.6-.6s1.6.6 2.6.6 1.8-1 2.4-2c.8-1.1 1.1-2.2 1.1-2.3-.1 0-2.1-.8-2.1-3.1zM14.6 6.2c.5-.6.9-1.5.8-2.4-.8 0-1.7.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.5 2.3-1.2z"/></svg></span>Download for iOS</a>
-  <a class="btn btn-outline-d" href="https://play.google.com/store/apps/details?id=com.eshhun.logisticservice" target="_blank" rel="noopener"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M4.5 3.2v17.6c0 .4.4.6.7.4l14-8.8c.3-.2.3-.6 0-.8l-14-8.8c-.3-.2-.7 0-.7.4z"/></svg></span>Download for Android</a></div></div></div></div>
+<div class="cta"><div class="wrap"><div class="cta-box"><h2>{{ __('landing.cta_title') }}</h2>
+  <div class="btnrow"><a class="btn btn-dark" href="#"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M16.4 12.7c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2 2.5 2 1 0 1.4-.6 2.6-.6s1.6.6 2.6.6 1.8-1 2.4-2c.8-1.1 1.1-2.2 1.1-2.3-.1 0-2.1-.8-2.1-3.1zM14.6 6.2c.5-.6.9-1.5.8-2.4-.8 0-1.7.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.5 2.3-1.2z"/></svg></span>{{ __('landing.btn_ios') }}</a>
+  <a class="btn btn-outline-d" href="https://play.google.com/store/apps/details?id=com.eshhun.logisticservice" target="_blank" rel="noopener"><span class="btn-ic"><svg class="icf" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M4.5 3.2v17.6c0 .4.4.6.7.4l14-8.8c.3-.2.3-.6 0-.8l-14-8.8c-.3-.2-.7 0-.7.4z"/></svg></span>{{ __('landing.btn_android') }}</a></div></div></div></div>
 
 
 </div>
@@ -549,7 +577,7 @@ try{localStorage.setItem(k,n);}catch(e){}});
                   <div class="modal-dialog modal-xl">
                     <div class="modal-content">
                       <div class="modal-header">
-                        <h5 class="modal-title">Select Pickup Location</h5>
+                        <h5 class="modal-title">{{ __('landing.modal_pickup') }}</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                       </div>
                       <div class="modal-body p-0">
@@ -564,7 +592,7 @@ try{localStorage.setItem(k,n);}catch(e){}});
                   <div class="modal-dialog modal-xl">
                     <div class="modal-content">
                       <div class="modal-header">
-                        <h5 class="modal-title">Select Drop Location</h5>
+                        <h5 class="modal-title">{{ __('landing.modal_drop') }}</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                       </div>
                       <div class="modal-body p-0">
@@ -580,26 +608,26 @@ try{localStorage.setItem(k,n);}catch(e){}});
                   <div class="modal-dialog">
                     <div class="modal-content">
                       <div class="modal-header">
-                        <h5 class="modal-title" id="otpModalLabel">Phone Verification</h5>
+                        <h5 class="modal-title" id="otpModalLabel">{{ __('landing.otp_title') }}</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                       </div>
                       <div class="modal-body">
                 
                         <!-- Phone input step -->
                         <div id="phoneStep">
-                          <label for="phoneInput" class="form-label">Enter your phone number</label>
-                          <input type="text" class="form-control" id="phoneInput" maxlength="8" placeholder="8-digit phone number">
+                          <label for="phoneInput" class="form-label">{{ __('landing.otp_phone_label') }}</label>
+                          <input type="text" class="form-control" id="phoneInput" maxlength="8" placeholder="{{ __('landing.ph_phone') }}">
                           <div class="mt-3">
-                            <button class="btn btn-warning w-100" onclick="sendOTP()">Send OTP</button>
+                            <button class="btn btn-warning w-100" onclick="sendOTP()">{{ __('landing.btn_send_otp') }}</button>
                           </div>
                         </div>
                 
                         <!-- OTP input step -->
                         <div id="otpStep" class="d-none">
-                          <label for="otpInput" class="form-label">Enter OTP</label>
-                          <input type="text" class="form-control" id="otpInput" maxlength="6" placeholder="Enter OTP">
+                          <label for="otpInput" class="form-label">{{ __('landing.otp_code_label') }}</label>
+                          <input type="text" class="form-control" id="otpInput" maxlength="6" placeholder="{{ __('landing.ph_otp') }}">
                           <div class="mt-3">
-                            <button class="btn btn-success w-100" onclick="verifyOTP()">Verify OTP</button>
+                            <button class="btn btn-success w-100" onclick="verifyOTP()">{{ __('landing.btn_verify_otp') }}</button>
                           </div>
                         </div>
                 
@@ -1449,17 +1477,17 @@ try{localStorage.setItem(k,n);}catch(e){}});
                 </style>
                 
                 <div id="rideRequestSection" style="display: none;">
-                      <h4>Your Ride Requests</h4>
+                      <h4>{{ __('landing.rides_title') }}</h4>
                     
                       <table class="table table-bordered">
                         <thead>
                           <tr>
-                            <th hidden>ID</th>
-                            <th hidden>Start</th>
-                            <th hidden>End</th>
-                            <th>Status</th>
-                            <th>Total (OMR)</th>
-                            <th>Date</th>
+                            <th hidden>{{ __('landing.th_id') }}</th>
+                            <th hidden>{{ __('landing.th_start') }}</th>
+                            <th hidden>{{ __('landing.th_end') }}</th>
+                            <th>{{ __('landing.th_status') }}</th>
+                            <th>{{ __('landing.th_total') }}</th>
+                            <th>{{ __('landing.th_date') }}</th>
                           </tr>
                         </thead>
                         <tbody id="rideRequestTableBody"></tbody>

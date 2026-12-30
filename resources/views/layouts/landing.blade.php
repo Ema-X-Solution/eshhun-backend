@@ -1,13 +1,21 @@
+@php
+  if (request()->is('privacy-policy/ar') || request()->is('terms-condition/ar')) { app()->setLocale('ar'); }
+  $loc = app()->getLocale() === 'ar' ? 'ar' : 'en';
+  $isArPage = $loc === 'ar';
+  $onPrivacy = request()->is('privacy-policy') || request()->is('privacy-policy/ar');
+  $onTerms = request()->is('terms-condition') || request()->is('terms-condition/ar');
+  if ($onPrivacy) { $enUrl = '/privacy-policy'; $arUrl = '/privacy-policy/ar'; }
+  elseif ($onTerms) { $enUrl = '/terms-condition'; $arUrl = '/terms-condition/ar'; }
+  else { $enUrl = '/language/en'; $arUrl = '/language/ar'; }
+  $switchEn = ($onPrivacy || $onTerms) ? $enUrl : '/language/en';
+  $switchAr = ($onPrivacy || $onTerms) ? $arUrl : '/language/ar';
+@endphp
 <!DOCTYPE html><!--  This site was created in Webflow. https://webflow.com  --><!--  Last Published: Tue Jul 23 2024 07:45:04 GMT+0000 (Coordinated Universal Time)  -->
-@if(str_replace('_', '-', app()->getLocale())=="en")
-<html class="no-js" lang="en" data-wf-page="{{ (request()->is('register/*')) ? '669d03ee528b441865765a55' : '669d03ee528b441865765a61' }}" data-wf-site="669d03ee528b4418657659c2">
-@else
-<html class="no-js" lang="ar" dir="rtl" data-wf-page="{{ (request()->is('register/*')) ? '669d03ee528b441865765a55' : '669d03ee528b441865765a61' }}" data-wf-site="669d03ee528b4418657659c2">
-@endif
+<html class="no-js" lang="{{ $loc }}" @if($isArPage) dir="rtl" @endif data-wf-page="{{ (request()->is('register/*')) ? '669d03ee528b441865765a55' : '669d03ee528b441865765a61' }}" data-wf-site="669d03ee528b4418657659c2">
 <head>
   <meta charset="utf-8">
-  <title>@yield('title', 'Eshhun - Effortless Transport & Logistics in Oman')</title>
-  <meta name="description" content="@yield('description', 'Eshhun is your all-in-one transportation and logistics app in Oman. Book a pick up, canter or lorry in seconds, track your shipment live, and pay easily from the app.')">
+  <title>@yield('title', __('landing.meta_title'))</title>
+  <meta name="description" content="@yield('description', __('landing.meta_desc'))">
   <meta property="og:title" content="@yield('og_title', 'Eshhun - Effortless Transport & Logistics in Oman')">
   <meta property="og:site_name" content="Eshhun">
   <meta property="og:url" content="@yield('canonical', 'https://eshhun.om/')">
@@ -31,7 +39,7 @@
   <link rel="icon" href="{{asset('images/favicon.ico')}}" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="{{asset('images/favicon-32.png')}}">
   <link rel="apple-touch-icon" sizes="180x180" href="{{asset('images/apple-touch-icon.png')}}">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
   <style>
@@ -183,19 +191,19 @@ a.footer-nav-link {
             <nav role="navigation" class="nav-menu w-nav-menu">
               <ul role="list" class="header-navigation">
                 <li class="nav-item-wrapper">
-                  <a href="{{ request()->is('/') ? '#home' : '/#home' }}" aria-current="page" class="nav-link w--current">Home</a>
+                  <a href="{{ request()->is('/') ? '#home' : '/#home' }}" aria-current="page" class="nav-link w--current">{{ __('landing.nav_home') }}</a>
                 </li>
                 <li class="nav-item-wrapper">
-                  <a href="{{ request()->is('/') ? '#features' : '/#features' }}" class="nav-link">Features</a>
+                  <a href="{{ request()->is('/') ? '#features' : '/#features' }}" class="nav-link">{{ __('landing.nav_features') }}</a>
                 </li>
                 <li class="nav-item-wrapper">
-                  <a href="{{ request()->is('/') ? '#services' : '/#services' }}" class="nav-link">Services</a>
+                  <a href="{{ request()->is('/') ? '#services' : '/#services' }}" class="nav-link">{{ __('landing.nav_services') }}</a>
                 </li>
                 <li class="nav-item-wrapper">
-                  <a href="{{ request()->is('/') ? '#ourvalue' : '/#ourvalue' }}" class="nav-link">Our Value</a>
+                  <a href="{{ request()->is('/') ? '#ourvalue' : '/#ourvalue' }}" class="nav-link">{{ __('landing.nav_value') }}</a>
                 </li>
                 <li class="nav-item-wrapper button-mobile">
-                  <a href="https://www.apple.com/app-store/" target="_blank" class="button-primary header-button mobile w-button">Download</a>
+                  <a href="https://www.apple.com/app-store/" target="_blank" class="button-primary header-button mobile w-button">{{ __('landing.btn_download') }}</a>
                 </li>
               </ul>
             </nav>
@@ -279,12 +287,16 @@ a.footer-nav-link {
           </div>
           <div class="split-content header-left">
 @if(request()->is('/') || request()->is('privacy-policy*') || request()->is('terms-condition*'))
-            <button class="tgl" id="themeToggle" type="button" aria-label="Switch theme">
+            <div class="lang-switch" role="group" aria-label="{{ __('landing.aria_lang') }}">
+              <a href="{{ $switchEn }}" class="lang-opt {{ $loc === 'en' ? 'is-on' : '' }}" hreflang="en" @if($loc==='en') aria-current="true" @endif>EN</a>
+              <a href="{{ $switchAr }}" class="lang-opt {{ $loc === 'ar' ? 'is-on' : '' }}" hreflang="ar" @if($loc==='ar') aria-current="true" @endif>ع</a>
+            </div>
+            <button class="tgl" id="themeToggle" type="button" aria-label="{{ __('landing.aria_theme') }}">
               <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
               <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/></svg>
             </button>
             @endif
-            <a href="https://www.apple.com/app-store/" target="_blank" class="button-primary header-button w-button">Download</a>
+            <a href="https://www.apple.com/app-store/" target="_blank" class="button-primary header-button w-button">{{ __('landing.btn_download') }}</a>
             <div class="menu-button w-nav-button">
               <div class="header-menu-button-icon-wrapper">
                 <div class="icon-wrapper">
@@ -309,18 +321,18 @@ a.footer-nav-link {
           <div data-w-id="0a603cb5-369c-00f7-72ab-607afee37b9d" class="footer-content-top">
              <div class="footer-main-content">
               <a href="/" aria-current="page" class="footer-logo-container w-inline-block w--current"><img src="{{asset('images/eshhun-logo-dark.png')}}" alt="Eshhun" class="footer-logo logo-light"><img src="{{asset('images/eshhun-logo-white.png')}}" alt="Eshhun" class="footer-logo logo-dark"></a>
-              <p class="paragraph footer-main-content-parargraph">Eshhun is your all-in-one transportation and logistics app designed to connect drivers and users seamlessly.</p>
+              <p class="paragraph footer-main-content-parargraph">{{ __('landing.footer_tagline') }}</p>
             </div>
             <div class="footer-nav-wrapper">
               <div class="footer-menu-wrapper first">
-                <div class="title footer-menu">Quick Links</div>
+                <div class="title footer-menu">{{ __('landing.footer_quick') }}</div>
                 <div class="footer-menu-content">
                   <ul role="list" class="footer-nav w-list-unstyled">
                     <li class="footer-nav-item">
-                      <a href="/privacy-policy" aria-current="page" class="footer-nav-link w--current">Privacy Policy</a>
+                      <a href="/privacy-policy" aria-current="page" class="footer-nav-link w--current">{{ __('landing.footer_privacy') }}</a>
                     </li>
                     <li class="footer-nav-item">
-                      <a href="/terms-condition" class="footer-nav-link">Terms & Condition</a>
+                      <a href="/terms-condition" class="footer-nav-link">{{ __('landing.footer_terms') }}</a>
                     </li>
                    
                   </ul>
