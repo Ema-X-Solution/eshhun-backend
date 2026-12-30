@@ -343,7 +343,7 @@ class RideRequestController extends Controller
             $extra_charges_amount,
             $coupon,
             $ride_request->subtotal,
-            ['stage' => 'complete', 'ride_request_id' => $ride_request->id]
+            ['stage' => 'complete', 'ride_request_id' => $ride_request->id, 'rider_id' => $ride_request->rider_id]
         );
         if( $ride_request->is_ride_for_other == 1 ) {
             $ridefee['is_rider_rated'] = true;
@@ -420,18 +420,19 @@ class RideRequestController extends Controller
                 + $fare['per_minute_waiting_charge']
                 + $fare['extra_charges_amount'];
 
-            \Log::info('fare drift (log only)', array_merge([
-                'server_total'         => round($server_total, 3),
-                'client_amount'        => $client_amount === null ? null : (float) $client_amount,
-                'drift'                => round((float) $client_amount - $server_total, 3),
-                'distance'             => $distance,
-                'duration'             => $duration,
-                'waiting_time'         => $waiting_time,
-                'extra_charges_amount' => $extra_charges_amount,
-                'coupon'               => $coupon ? $coupon->code : null,
-            ], $context));
+            \Log::channel('fares')->info('fare drift', [
+                'time'            => now()->toDateTimeString(),
+                'ride_request_id' => $context['ride_request_id'] ?? null,
+                'rider_id'        => $context['rider_id'] ?? null,
+                'service_id'      => $service->id,
+                'stage'           => $context['stage'] ?? null,
+                'distance_app'    => $distance,
+                'client_amount'   => $client_amount === null ? null : (float) $client_amount,
+                'server_total'    => round($server_total, 3),
+                'drift'           => round((float) $client_amount - $server_total, 3),
+            ]);
         } catch (\Throwable $e) {
-            \Log::warning('fare drift check failed: ' . $e->getMessage());
+            \Log::channel('fares')->warning('fare drift check failed: ' . $e->getMessage());
         }
     }
 

@@ -118,19 +118,24 @@ class RideRequestController extends Controller
                 (float) ($request->extra_charges_amount ?? 0),
                 $coupon_for_check,
                 $request->total_amount ?? $request->subtotal,
-                ['stage' => 'store', 'ride_request_id' => $result->id]
+                ['stage' => 'store', 'ride_request_id' => $result->id, 'rider_id' => $result->rider_id]
             );
         }
 
-        if ($result->total_amount === null || (float) $result->total_amount <= 0) {
-            Log::warning('ride request stored without a fare', [
-                'ride_request_id'   => $result->id,
-                'total_amount'      => $result->total_amount,
-                'subtotal'          => $result->subtotal,
-                'distance'          => $result->distance,
-                'sent_total_amount' => $request->total_amount,
-                'sent_subtotal'     => $request->subtotal,
-            ]);
+        if ($result->total_amount === null || (float) $result->total_amount <= 0 || (float) ($result->distance ?? 0) <= 0) {
+            try {
+                \Log::channel('fares')->warning('ride stored without a fare or with zero distance', [
+                    'time'            => now()->toDateTimeString(),
+                    'ride_request_id' => $result->id,
+                    'rider_id'        => $result->rider_id,
+                    'service_id'      => $result->service_id,
+                    'distance_app'    => $result->distance,
+                    'total_amount'    => $result->total_amount,
+                    'subtotal'        => $result->subtotal,
+                ]);
+            } catch (\Throwable $e) {
+                // Logging must never break ride creation.
+            }
         }
 
         $message = __('message.save_form', ['form' => __('message.riderequest')]);

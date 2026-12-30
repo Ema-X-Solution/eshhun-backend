@@ -67,6 +67,15 @@ return [
             'days' => 14,
         ],
 
+        // Fare drift observations. Deliberately independent of LOG_LEVEL so the
+        // comparison keeps being recorded while the app itself only logs errors.
+        'fares' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/fares.log'),
+            'level' => 'info',
+            'days' => 30,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
