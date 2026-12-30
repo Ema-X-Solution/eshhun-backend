@@ -56,9 +56,6 @@ Route::get('/terms-condition/ar', function () {
     return view('terms_ar');
 });
 
-Route::get('/mqtt/publish/{topic}/{message}', [ HomeController::class, 'SendMsgViaMqtt' ]);
-Route::get('/mqtt/subscribe/{topic}', [ HomeController::class, 'SubscribetoTopic' ]);
-
 //Auth pages Routs
 Route::group(['prefix' => 'auth'], function() {
     Route::get('login', [HomeController::class, 'authLogin'])->name('auth.login');
@@ -145,12 +142,3 @@ Route::group(['middleware' => ['auth', 'verified', 'admin']], function()
 });
 
 Route::get('/ajax-list',[ HomeController::class, 'getAjaxList' ])->name('ajax-list');
-
-    Route::get('/clear-cache', function () {
-        Artisan::call('optimize:clear');
-        Artisan::call('cache:clear');
-        Artisan::call('config:clear');
-        Artisan::call('view:clear');
-        Artisan::call('route:clear');
-        return '<h1> cache cleared</h1>';
-    });

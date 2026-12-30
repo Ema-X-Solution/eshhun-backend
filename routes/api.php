@@ -27,9 +27,6 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 Route::post('send-otp',[API\UserController::class, 'sendOtp'])->middleware('throttle:otp-send');
 Route::post('verify-otp',[API\UserController::class, 'verifyOtp'])->middleware('throttle:otp-verify');
 
-Route::post('update/location',[API\UserController::class, 'updateLocation']);
-Route::get('get/location/{id}',[API\UserController::class, 'getLocation']);
-
 Route::get('test/push',[API\UserController::class, 'testPush']);
 
 
@@ -66,6 +63,8 @@ Route::get('payment/cancelled-payment', [API\PaymentController::class, 'handleCa
 
 
 Route::group(['middleware' => ['auth:sanctum']], function () {
+    Route::post('update/location',[API\UserController::class, 'updateLocation']);
+    Route::get('get/location/{id}',[API\UserController::class, 'getLocation']);
     Route::post('update/bank-detail',[API\UserController::class, 'updateBank']);
     Route::get('riderequest/list/{id}', [ API\RideRequestController::class, 'getRide' ] );
     Route::match(['get', 'post'],'payment/successful-payment/{id}', [API\PaymentController::class, 'handleSuccessfulPayment'])->name('api.payment.successful-payment');

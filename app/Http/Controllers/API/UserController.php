@@ -968,18 +968,47 @@ class UserController extends Controller
     
     public function getLocation($id)
     {
-         $user = DB::table('users')->where('id', $id)->first();
+        $current_user = auth()->user();
 
-            if (!$user) {
-                return response()->json(['message' => 'User not found'], 404);
-            }
-        
-           $user_location = [
-               'user_lat' => $user->latitude,
-                'user_lan' => $user->longitude,
-               ];
-        
+        $user = DB::table('users')->where('id', $id)->first();
+
+        if (!$user) {
+            return response()->json(['message' => 'User not found'], 404);
+        }
+
+        // A user may read their own location, and a rider and driver on the same
+        // active ride may read each other's location.
+        $is_self = (int) $user->id === (int) $current_user->id;
+
+        $is_ride_partner = false;
+        if (!$is_self) {
+            $is_ride_partner = DB::table('ride_requests')
+                ->whereIn('status', ['accepted', 'in_progress'])
+                ->where(function ($q) use ($current_user, $user) {
+                    $q->where(function ($q2) use ($current_user, $user) {
+                        $q2->where('rider_id', $current_user->id)->where('driver_id', $user->id);
+                    })->orWhere(function ($q2) use ($current_user, $user) {
+                        $q2->where('driver_id', $current_user->id)->where('rider_id', $user->id);
+                    });
+                })
+                ->exists();
+        }
+
+        if (!$is_self && !$is_ride_partner) {
             return response()->json([
+                'is_succeeded' => false,
+                'response_data' => null,
+                'error_description_key' => 'FORBIDDEN',
+                'error_description' => 'You are not allowed to read this location.',
+            ], 403);
+        }
+
+        $user_location = [
+            'user_lat' => $user->latitude,
+            'user_lan' => $user->longitude,
+        ];
+
+        return response()->json([
                 'is_succeeded' => true,
                 'response_data' => [
                     'location' => $user_location
@@ -991,7 +1020,10 @@ class UserController extends Controller
 
     public function updateLocation(Request $request)
     {
-        $user = DB::table('users')->where('id', $request->user_id)->first();
+        $current_user = auth()->user();
+
+        // A user may only move their own location; user_id in the request is ignored.
+        $user = DB::table('users')->where('id', $current_user->id)->first();
 
         if (!$user) {
             return response()->json(['message' => 'User not found'], 404);
@@ -1000,7 +1032,7 @@ class UserController extends Controller
         
         // Update user location
         DB::table('users')
-            ->where('id', $request->user_id)
+            ->where('id', $current_user->id)
             ->update([
                 'latitude' => $request->latitude,
                 'longitude' => $request->longitude,
