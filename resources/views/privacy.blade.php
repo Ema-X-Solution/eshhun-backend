@@ -1,13 +1,10 @@
 @extends('layouts.landing')
+@push('head')
+@include('partials.legal-shell')
+@endpush
 @section('content')
 
-<style>
-    strong{
-        color:#fff;
-    }
-</style>
-
-<div style="padding:20px;">
+<div class="legal"><div class="legal-wrap">
   <h2>Privacy Policy</h2>
 
 <h5>1. General</h5>
@@ -124,6 +121,5 @@
 <p>Please do not send sensitive financial information via email.</p>
 
 <p>By clicking “Accept & Continue”, you confirm that you have read and understood this Privacy Policy.</p>
-</div>
-
+</div></div>
 @endsection

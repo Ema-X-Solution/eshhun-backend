@@ -144,14 +144,29 @@ background:rgba(255,177,27,.12);border:1px solid rgba(255,177,27,.28);color:var(
 .eh .card h3{font-size:20px;margin-bottom:10px;letter-spacing:-.02em}
 .eh .card p{color:var(--body);font-size:14.5px;line-height:1.62}
 .eh .svc{background:var(--panel3);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.eh .svc-band{display:grid;grid-template-columns:250px 1fr;border:1px solid var(--line);border-radius:18px;
-background:var(--panel);margin-bottom:14px;overflow:hidden}
-.eh .svc-band:last-child{margin-bottom:0}
-.eh .svc-head{padding:24px;border-right:1px solid var(--line);display:flex;align-items:center;gap:14px}
-.eh .svc-head img{width:54px;height:50px;object-fit:contain;background:#fff;border-radius:10px;padding:3px;flex:none}
-.eh .svc-head h3{font-size:19px;letter-spacing:-.02em}
-.eh .svc-head span{display:block;font-family:Inter;font-size:12px;color:var(--muted);font-weight:500;margin-top:3px}
-.eh .svc-body{padding:18px 20px;display:flex;flex-wrap:wrap;gap:10px;align-content:center}
+.eh .fleet{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.eh .fleet-card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);
+border-radius:20px;padding:22px;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.eh .fleet-card:hover{transform:translateY(-3px);border-color:var(--line2);box-shadow:var(--shadow)}
+.eh .fleet-art{height:152px;border-radius:14px;border:1px solid var(--line);overflow:hidden;
+display:flex;align-items:center;justify-content:center;margin-bottom:20px;
+background:radial-gradient(120% 95% at 50% 0%,rgba(255,177,27,.14),transparent 62%),var(--panel3)}
+.eh .fleet-art img{height:112px;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 12px 20px rgba(0,0,0,.42))}
+[data-theme="light"] .fleet-art img{filter:drop-shadow(0 12px 18px rgba(10,12,16,.16))}
+.eh .fleet-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eh .fleet-top h3{font-size:21px;letter-spacing:-.02em}
+.eh .fleet-count{font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--amber);
+background:rgba(255,177,27,.12);border:1px solid rgba(255,177,27,.3);padding:5px 11px;border-radius:999px;white-space:nowrap}
+.eh .fleet-rule{height:1px;background:var(--line);margin:16px 0}
+.eh .fleet-boxes{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.eh .fleet-boxes.one{grid-template-columns:1fr}
+.eh .fleet-boxes .box-chip:last-child:nth-child(odd){grid-column:1/-1}
+.eh .box-chip{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);
+border-radius:12px;background:var(--panel3);min-height:56px}
+.eh .box-chip .box-ic{width:22px;height:22px;flex:none;color:var(--amber)}
+.eh .box-t{display:flex;flex-direction:column;min-width:0}
+.eh .box-t .nm{font-size:13px;font-weight:500;color:var(--text);line-height:1.2}
+.eh .box-t .sz{font-size:11.5px;color:var(--muted);margin-top:3px;white-space:nowrap}
 .eh .chip{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 7px;border:1px solid var(--line);
 border-radius:12px;background:var(--panel3);font-size:13.5px;color:var(--text)}
 .eh .chip img{width:42px;height:33px;object-fit:contain;background:#fff;border-radius:8px;padding:2px;flex:none}
@@ -227,9 +242,10 @@ background:linear-gradient(120deg,rgba(255,255,255,.18),rgba(255,255,255,0) 60%)
 .eh .fgrid2{grid-template-columns:1fr 1fr;gap:34px 24px;padding-bottom:40px}
 .eh .fgrid2>div:first-child{grid-column:1/-1}
 .eh .fbottom{flex-direction:column;gap:8px;align-items:flex-start}
-.eh .svc-band{grid-template-columns:1fr}
-.eh .svc-head{border-right:0;border-bottom:1px solid var(--line);padding:18px}
-.eh .svc-body{padding:14px}
+.eh .fleet{grid-template-columns:1fr;gap:14px}
+.eh .fleet-card{padding:18px}
+.eh .fleet-art{height:132px}
+.eh .fleet-art img{height:96px}
 .eh .chip{font-size:12.5px;padding:6px 11px 6px 6px}
 .eh .chip img{width:36px;height:29px}
 }
@@ -296,6 +312,11 @@ text-align:center;padding:10px;background:var(--field)!important;color:var(--tex
 .eh .vehicle-scroll::-webkit-scrollbar{display:none}
 .eh .modal-content{background:var(--panel);color:var(--text);border:1px solid var(--line)}
 .eh .modal-header,.eh .modal-footer{border-color:var(--line)}
+html[data-theme] .modal-content{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+html[data-theme] .modal-header,html[data-theme] .modal-footer{border-color:var(--line)}
+html[data-theme] .modal-title{color:var(--text)}
+html[data-theme] .modal-body{color:var(--body)}
+html[data-theme="dark"] .modal-content .btn-close{filter:invert(1) grayscale(1) brightness(2)}
 .eh .book .form-select{color:var(--fieldText)}
 .eh .book .btn.w-100{background:var(--amber)!important;color:#131313;border:0;border-radius:12px;height:48px;font-weight:700}
 .eh .book table{color:var(--text)}
@@ -399,7 +420,6 @@ try{localStorage.setItem(k,n);}catch(e){}});
                   </form>
 <button id="logoutBtn" onclick="logoutUser()">Logout</button></div></div></div></div>
 
-<div class="featured"><div class="wrap featured-in"><h3>As featured on</h3><div class="flogos"><img src="{{asset('landing/images/triminog.png')}}"><img src="{{asset('landing/images/application-logo-app-x-webflow-template.svg')}}"><img src="{{asset('landing/images/business-logo-app-x-webflow-template.svg')}}"><img src="{{asset('landing/images/company-logo-app-x-webflow-template.svg')}}"></div></div></div>
 
 <section id="features"><div class="wrap">
   <div class="shead"><div><span class="kicker">Features</span><h2>Why Choose Eshhun?</h2></div>
@@ -413,9 +433,63 @@ try{localStorage.setItem(k,n);}catch(e){}});
 
 <section class="svc" id="services"><div class="wrap">
   <div class="shead"><div><span class="kicker">Fleet</span><h2>Our Quality Logistics Services</h2><p>we pride ourselves on delivering high-quality logistics services that are reliable.</p></div></div>
-  <div class="svc-band"><div class="svc-head"><img src="{{asset('storage/app/public/123/pickUp.png')}}"><div><h3>Pick up</h3><span>1 vehicle</span></div></div><div class="svc-body"><div class="chip"><img src="{{asset('storage/app/public/123/pickUp.png')}}"><span>Pick up</span><span class="sz">(1.5 - 2.0 m)</span></div></div></div>
-<div class="svc-band"><div class="svc-head"><img src="{{asset('storage/app/public/125/canter-Closed-box.png')}}"><div><h3>Canter</h3><span>5 vehicles</span></div></div><div class="svc-body"><div class="chip"><img src="{{asset('storage/app/public/125/canter-Closed-box.png')}}"><span>Closed box</span><span class="sz">(3.5 - 4.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/127/canter-Refrigerator.png')}}"><span>Refrigerator</span><span class="sz">(3.5 - 4.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/128/canter-Open-box.png')}}"><span>Open box</span><span class="sz">(3.5 - 4.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/129/canter-Open-box-with-crane.png')}}"><span>Open box with crane</span><span class="sz">(3.5 - 4.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/130/canter-Recovery-flat-bed.png')}}"><span>Recovery flat bed</span><span class="sz">(5.5 - 6.0 m)</span></div></div></div>
-<div class="svc-band"><div class="svc-head"><img src="{{asset('storage/app/public/134/lorry2.png')}}"><div><h3>Lorry</h3><span>5 vehicles</span></div></div><div class="svc-body"><div class="chip"><img src="{{asset('storage/app/public/134/lorry2.png')}}"><span>Closed box</span><span class="sz">(6.5 - 7.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/133/lorry.png')}}"><span>Refrigerator</span><span class="sz">(6.5 - 7.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/136/lorry-open-box.png')}}"><span>Open box</span><span class="sz">(6.5 - 7.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/137/lorry-Open-box-with-crane.png')}}"><span>Open box with crane</span><span class="sz">(6.5 - 7.0 m)</span></div><div class="chip"><img src="{{asset('storage/app/public/138/lorry-recovory.png')}}"><span>Recovery flat bed</span><span class="sz">(7.5 - 9.0 m)</span></div></div></div></div></section>
+  <div class="fleet">
+    <article class="fleet-card">
+      <div class="fleet-art"><img src="{{asset('storage/app/public/123/pickUp.png')}}" alt="Pick up"></div>
+      <div class="fleet-top"><h3>Pick up</h3><span class="fleet-count">1 vehicle</span></div>
+      <div class="fleet-rule"></div>
+      <div class="fleet-boxes one">
+        <div class="box-chip"><svg class="box-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="11" rx="2"/><path d="M3 12h18"/><path d="M12 8v11"/></svg>
+          <div class="box-t"><span class="nm">Pick up</span><span class="sz">(1.5 - 2.0 m)</span></div>
+        </div>
+      </div>
+    </article>
+    <article class="fleet-card">
+      <div class="fleet-art"><img src="{{asset('storage/app/public/125/canter-Closed-box.png')}}" alt="Canter"></div>
+      <div class="fleet-top"><h3>Canter</h3><span class="fleet-count">5 vehicles</span></div>
+      <div class="fleet-rule"></div>
+      <div class="fleet-boxes">
+        <div class="box-chip"><svg class="box-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="11" rx="2"/><path d="M3 12h18"/><path d="M12 8v11"/></svg>
+          <div class="box-t"><span class="nm">Closed box</span><span class="sz">(3.5 - 4.0 m)</span></div>
+        </div>
+        <div class="box-chip"><svg class="box-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><path d="M12 8.5v7M9.4 10l5.2 4M14.6 10l-5.2 4"/></svg>
+          <div class="box-t"><span class="nm">Refrigerator</span><span class="sz">(3.5 - 4.0 m)</span></div>
+        </div>
+        <div class="box-chip"><svg class="box-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5 12 6l8 3.5-8 3.5-8-3.5z"/><path d="M4 9.5V17l8 3.5 8-3.5V9.5"/><path d="M12 13v7.5"/></svg>
+          <div class="box-t"><span class="nm">Open box</span><span class="sz">(3.5 - 4.0 m)</span></div>
+        </div>
+        <div class="box-chip"><svg class="box-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13.5" width="11" height="6.5" rx="1.5"/><path d="M8.5 13.5v-4"/><path d="M6 9.5h5"/><circle cx="8.5" cy="11.2" r="1.7"/></svg>
+          <div class="box-t"><span class="nm">Open box with crane</span><span class="sz">(3.5 - 4.0 m)</span></div>
+        </div>
+        <div class="box-chip"><svg class="box-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h13"/><circle cx="6" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/><path d="M16 15l3-4h2"/></svg>
+          <div class="box-t"><span class="nm">Recovery flat bed</span><span class="sz">(5.5 - 6.0 m)</span></div>
+        </div>
+      </div>
+    </article>
+    <article class="fleet-card">
+      <div class="fleet-art"><img src="{{asset('storage/app/public/134/lorry2.png')}}" alt="Lorry"></div>
+      <div class="fleet-top"><h3>Lorry</h3><span class="fleet-count">5 vehicles</span></div>
+      <div class="fleet-rule"></div>
+      <div class="fleet-boxes">
+        <div class="box-chip"><svg class="box-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="11" rx="2"/><path d="M3 12h18"/><path d="M12 8v11"/></svg>
+          <div class="box-t"><span class="nm">Closed box</span><span class="sz">(6.5 - 7.0 m)</span></div>
+        </div>
+        <div class="box-chip"><svg class="box-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><path d="M12 8.5v7M9.4 10l5.2 4M14.6 10l-5.2 4"/></svg>
+          <div class="box-t"><span class="nm">Refrigerator</span><span class="sz">(6.5 - 7.0 m)</span></div>
+        </div>
+        <div class="box-chip"><svg class="box-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5 12 6l8 3.5-8 3.5-8-3.5z"/><path d="M4 9.5V17l8 3.5 8-3.5V9.5"/><path d="M12 13v7.5"/></svg>
+          <div class="box-t"><span class="nm">Open box</span><span class="sz">(6.5 - 7.0 m)</span></div>
+        </div>
+        <div class="box-chip"><svg class="box-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13.5" width="11" height="6.5" rx="1.5"/><path d="M8.5 13.5v-4"/><path d="M6 9.5h5"/><circle cx="8.5" cy="11.2" r="1.7"/></svg>
+          <div class="box-t"><span class="nm">Open box with crane</span><span class="sz">(6.5 - 7.0 m)</span></div>
+        </div>
+        <div class="box-chip"><svg class="box-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h13"/><circle cx="6" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/><path d="M16 15l3-4h2"/></svg>
+          <div class="box-t"><span class="nm">Recovery flat bed</span><span class="sz">(7.5 - 9.0 m)</span></div>
+        </div>
+      </div>
+    </article>
+  </div>
+</div></section>
 
 <section><div class="wrap pay-grid">
   <div><span class="kicker">Payments</span><h2>Send and Receive Payments Easily</h2><div class="pay-items"><div class="pay-item"><div class="n">01</div><div><h3>Seamless Transactions</h3><p>Enjoy quick and secure payment processing that allows users to send and receive payments effortlessly within the app.</p></div></div><div class="pay-item"><div class="n">02</div><div><h3>Multiple Payment Options</h3><p>Choose from a variety of payment methods, including credit/debit cards, e-wallets, and bank transfers, ensuring convenience and flexibility for all users.</p></div></div></div></div>

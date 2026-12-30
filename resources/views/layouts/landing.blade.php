@@ -278,7 +278,7 @@ a.footer-nav-link {
             </div>
           </div>
           <div class="split-content header-left">
-@if(request()->is('/'))
+@if(request()->is('/') || request()->is('privacy-policy*') || request()->is('terms-condition*'))
             <button class="tgl" id="themeToggle" type="button" aria-label="Switch theme">
               <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
               <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/></svg>
@@ -324,23 +324,7 @@ a.footer-nav-link {
                     </li>
                    
                   </ul>
-                  <ul role="list" class="footer-nav last w-list-unstyled" hidden>
-                    <li class="footer-nav-item">
-                      <a href="pricing.html" class="footer-nav-link">Pricing</a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="https://apptemplate.webflow.io/product/standard" class="footer-nav-link">Pricing Single</a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="careers.html" class="footer-nav-link">Jobs</a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="https://apptemplate.webflow.io/career/web-designer-developer" class="footer-nav-link">Jobs Single</a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="contact.html" class="footer-nav-link">Contact</a>
-                    </li>
-                  </ul>
+                  
                 </div>
               </div>
               
@@ -349,69 +333,7 @@ a.footer-nav-link {
               <a href="https://www.apple.com/app-store/" target="_blank" rel="noopener"><img src="{{asset('landing/images/store-app-store.png')}}" alt="Download on the App Store" class="store-badge"></a>
             </div>
 
-              <div class="footer-menu-wrapper" hidden>
-                <div class="title footer-menu">Utility Pages</div>
-                <div class="footer-menu-content">
-                  <ul role="list" class="footer-nav last w-list-unstyled">
-                    <li class="footer-nav-item">
-                      <a href="https://apptemplate.webflow.io/404" class="footer-nav-link">404 Not Found</a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="https://apptemplate.webflow.io/401" class="footer-nav-link">Password Protected</a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="utility-pages/licenses.html" class="footer-nav-link">Licences</a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="utility-pages/styleguide.html" class="footer-nav-link">Style Guide</a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="utility-pages/start-here.html" class="footer-nav-link">Start Here</a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="utility-pages/changelog.html" class="footer-nav-link">Changelog</a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="https://brixtemplates.com/more-templates" class="footer-nav-link special">Browse More Templates</a>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            <div class="footer-menu-wrapper last" hidden>
-                <div class="title footer-menu">Downlaod</div>
-                <div class="footer-menu-content">
-                  <ul role="list" class="footer-nav last w-list-unstyled">
-                    <li class="footer-nav-item">
-                      </a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="https://twitter.com/" target="_blank" class="footer-nav-link social-media w-inline-block"><img src="{{asset('landing/images/icon-2-social-media-app-x-template.svg')}}" alt="Twitter - App X Webflow Template" class="image footer-nav-link-social-media-icon twitter-shadow">
-                        <div class="footer-social-media-text">Twitter</div>
-                      </a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="https://www.instagram.com/" target="_blank" class="footer-nav-link social-media w-inline-block"><img src="{{asset('landing/images/icon-3-social-media-app-x-template.svg')}}" alt="Instagram - App X Webflow Template" class="image footer-nav-link-social-media-icon intagram-shadow">
-                        <div class="footer-social-media-text">Instagram</div>
-                      </a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="https://www.linkedin.com/" target="_blank" class="footer-nav-link social-media w-inline-block"><img src="{{asset('landing/images/icon-4-social-media-app-x-template.svg')}}" alt="LinkedIn - App X Webflow Template" class="image footer-nav-link-social-media-icon linkedin-shadow">
-                        <div class="footer-social-media-text">LinkedIn</div>
-                      </a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="https://www.youtube.com/" target="_blank" class="footer-nav-link social-media w-inline-block"><img src="{{asset('landing/images/icon-5-social-media-app-x-template.svg')}}" alt="YouTube - App X Webflow Template" class="image footer-nav-link-social-media-icon youtube-shadow">
-                        <div class="footer-social-media-text">YouTube</div>
-                      </a>
-                    </li>
-                    <li class="footer-nav-item">
-                      <a href="https://www.whatsapp.com/" target="_blank" class="footer-nav-link social-media w-inline-block"><img src="{{asset('landing/images/icon-6-social-media-app-x-template.svg')}}" alt="Whatsapp - App X Webflow Template" class="image footer-nav-link-social-media-icon whatsapp-shadow">
-                        <div class="footer-social-media-text">WhatsApp</div>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
-              </div>            
+                          
               </div>
           </div>
           <div data-w-id="9fb42a9d-7d08-ab73-7fc7-50a06cda0011" class="footer-content-bottom">

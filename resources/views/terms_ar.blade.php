@@ -1,20 +1,13 @@
 @extends('layouts.landing')
+@push('head')
+@include('partials.legal-shell')
+@endpush
 @section('content')
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
-<style>
-    strong{
-        color:#fff;
-    }
-     h2, p {
-      font-family: 'Tajawal', sans-serif;
-    }
-</style>
 
-  <div data-w-id="ee66bade-55fe-b19a-4c7f-34e218c66fb2" class="section home-hero">
-      <div class="container-default home-hero w-container">
-        <div class="home-hero-wrapper">
+      
+        
             
-         <div dir="rtl" style="font-family: 'Tahoma', sans-serif; line-height: 1.8; font-size: 16px;">
+         <div class="legal"><div class="legal-wrap">
 
 
 <h2>الأحكام والشروط</h2>
@@ -119,12 +112,5 @@
 
 <h5>٢٢. التقارير الكاذبة</h5>
 <p>يحق لاشحن تعطيل الحسابات الاحتيالية.</p>
-
-</div>
-
-        </div>
-      </div>
-    </div>
-
-
+</div></div>
 @endsection

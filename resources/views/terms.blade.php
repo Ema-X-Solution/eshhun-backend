@@ -1,13 +1,10 @@
 @extends('layouts.landing')
+@push('head')
+@include('partials.legal-shell')
+@endpush
 @section('content')
 
-<style>
-    strong{
-        color:#fff;
-    }
-</style>
-
-<div style="padding:0px;">
+<div class="legal"><div class="legal-wrap">
 
 <h2>Terms and Conditions</h2>
 
@@ -153,7 +150,5 @@
 <p>This Privacy Policy may be updated from time to time.</p>
 
 <p>Contact us at <a href="mailto:info@eshhun.om">info@eshhun.om</a></p>
-
-
-</div>
+</div></div>
 @endsection
