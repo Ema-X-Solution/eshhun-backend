@@ -190,19 +190,19 @@ class RideRequestController extends Controller
             if ((int) $request->is_schedule === 0) {
                 
                 if (!empty($FcmToken)) {
-                    // $result = FCMService::pushNotificationsToTokens(
-                    //     $FcmToken,
-                    //     'New Ride Request',
-                    //     'A new ride request is available. Respond now to accept the ride.',
-                    // );
-                    $fcmresult = FCMService::pushNotificationsToTokens(
-                        $FcmToken,
-                        $title,
-                        $body,
-                        [
-                            'ride_request_id' => $result->id,
-                        ]
-                    );
+                    // After the response, like accept: the ride is written and
+                    // the rider gets their answer before the push provider is
+                    // called, so a slow provider cannot add seconds to booking.
+                    app()->terminating(function () use ($FcmToken, $title, $body, $result) {
+                        FCMService::pushNotificationsToTokens(
+                            $FcmToken,
+                            $title,
+                            $body,
+                            [
+                                'ride_request_id' => $result->id,
+                            ]
+                        );
+                    });
                 }
                 
                 }
@@ -579,78 +579,45 @@ class RideRequestController extends Controller
         saveRideHistory($history_data);
 
         if($request->is('api/*')) {
-            
-            $url = 'https://fcm.googleapis.com/fcm/send';
-            
-            if($request->status == "canceled"){
-                
-                 $deviceTokens = DB::table('users')
-                    ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
-                    ->where('users.user_type', 'driver')
-                    ->where('users.service_id', $request->service_id)
-                    ->whereNotNull('user_fcm_tokens.token')
-                    ->pluck('user_fcm_tokens.token')
-                    ->all();
-                
-            //   $deviceTokens = DB::table('users')
-            //         ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
-            //         ->where('users.user_type', 'driver')
-            //         ->whereNotNull('user_fcm_tokens.token')
-            //         ->pluck('user_fcm_tokens.token')
-            //         ->all();
-                    
-                $title = 'Canceled Ride Request';
-                $body = 'A ride request was canceled.';
-           
-                
-            }
-            
-            if($request->status == "started"){
-                
-                $deviceTokens = DB::table('users')
-                    ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
-                    ->where('users.id', $riderequest->rider_id)
-                    ->whereNotNull('user_fcm_tokens.token')
-                    ->pluck('user_fcm_tokens.token')
-                    ->all();
-                    
-                $title = 'Ride Started';
-                $body = 'Your ride has started. You can track your driver live in the app.';
-                
-               
-                
-            }
-            
-             if($request->status == "arrived"){
-                
-                $deviceTokens = DB::table('users')
-                    ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
-                    ->where('users.id', $riderequest->rider_id)
-                    ->whereNotNull('user_fcm_tokens.token')
-                    ->pluck('user_fcm_tokens.token')
-                    ->all();
-                    
-                $title = 'Truck Arrived';
-                $body = 'The truck has arrived at your location. Please proceed to load your items and confirm with the driver.';
 
-                
-            }
-            
-              $FcmToken = array_merge($deviceTokens);
-                
-                if (!empty($FcmToken)) {
-                  
-                    $result = FCMService::pushNotificationsToTokens(
-                        $FcmToken,
-                        $title,
-                        $body,
-                        [
-                            'ride_request_id' => $id,
-                        ]
-                    );
+            // Arrived and started are the only transitions this route pushes
+            // for, and the rider is the audience of both. Cancelling is
+            // handled above with its own notification. Any other status used
+            // to fall through to an undefined $deviceTokens.
+            if (in_array($request->status, ['arrived', 'started'], true)) {
+
+                $deviceTokens = DB::table('users')
+                    ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
+                    ->where('users.id', $riderequest->rider_id)
+                    ->whereNotNull('user_fcm_tokens.token')
+                    ->pluck('user_fcm_tokens.token')
+                    ->all();
+
+                if ($request->status == 'started') {
+                    $title = 'Ride Started';
+                    $body = 'Your ride has started. You can track your driver live in the app.';
+                } else {
+                    $title = 'Truck Arrived';
+                    $body = 'The truck has arrived at your location. Please proceed to load your items and confirm with the driver.';
                 }
-                
-            
+
+                if (!empty($deviceTokens)) {
+                    // After the response, like accept: the driver's screen
+                    // moves on immediately and the push provider is called
+                    // once the answer is out.
+                    app()->terminating(function () use ($deviceTokens, $title, $body, $id) {
+                        FCMService::pushNotificationsToTokens(
+                            $deviceTokens,
+                            $title,
+                            $body,
+                            [
+                                'ride_request_id' => $id,
+                            ]
+                        );
+                    });
+                }
+            }
+
             //return json_message_response($message);
             return response()->json([
             'is_succeeded' => true,
