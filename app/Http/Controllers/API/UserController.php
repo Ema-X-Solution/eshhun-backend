@@ -348,6 +348,16 @@ class UserController extends Controller
             ->where('token', $request->token)
             ->exists();
         
+        // One device, one account: the rows left behind by whoever was signed
+        // in here before are dropped, so this phone stops receiving their
+        // pushes.
+        if (!empty($request->device_id)) {
+            DB::table('user_fcm_tokens')
+                ->where('device_id', $request->device_id)
+                ->where('user_id', '!=', $user->id)
+                ->delete();
+        }
+
         if (!$exists) {
             DB::table('user_fcm_tokens')->insert($fcm);
         }
@@ -805,8 +815,15 @@ class UserController extends Controller
             if( $clear != null ) {
                 $user->$clear = null;
             }
+
+            // Signing out must stop this device's pushes for this account, or
+            // the phone keeps receiving them after the account is gone from it.
+            $user->player_id = null;
+            $user->fcm_token = null;
             $user->save();
-            
+
+            DB::table('user_fcm_tokens')->where('user_id', $user->id)->delete();
+
             $user->currentAccessToken()->delete();
             
             return response()->json([
