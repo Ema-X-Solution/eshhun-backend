@@ -877,14 +877,23 @@ class RideRequestController extends Controller
         // The rider may cancel until the driver arrives, the driver until the
         // trip starts. After that the ride has to be completed.
         if (!$this->canCancelRide($ride, $role)) {
-            $key = in_array($ride->status, ['started', 'in_progress'], true)
-                ? 'ride_already_started'
-                : ($ride->status === 'canceled' ? 'ride_already_canceled' : 'ride_cannot_cancel_now');
+            // A distinct key per reason, so the app can say "the trip has
+            // already started" instead of a generic state-changed line.
+            if (in_array($ride->status, ['started', 'in_progress'], true)) {
+                $key = 'ride_already_started';
+                $error_key = 'RIDE_ALREADY_STARTED';
+            } elseif ($ride->status === 'canceled') {
+                $key = 'ride_already_canceled';
+                $error_key = 'RIDE_ALREADY_CANCELED';
+            } else {
+                $key = 'ride_cannot_cancel_now';
+                $error_key = 'INVALID_STATUS';
+            }
 
             return response()->json([
                 'is_succeeded' => false,
                 'response_data' => null,
-                'error_description_key' => 'INVALID_STATUS',
+                'error_description_key' => $error_key,
                 'error_description' => __('message.' . $key),
             ], 400);
         }
