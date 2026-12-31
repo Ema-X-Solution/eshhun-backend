@@ -3,6 +3,7 @@
 namespace App\Listeners;
 
 use App\Events\RideStatusChanged;
+use App\Models\RideRequest;
 use App\Services\FCMService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
@@ -29,11 +30,21 @@ class SendRideStatusNotifications implements ShouldQueue
 
     public $backoff = 10;
 
+    /** A ride deleted before the job ran is not a failure. */
+    public $deleteWhenMissingModels = true;
+
     public function handle(RideStatusChanged $event)
     {
-        $ride = $event->ride;
+        // The event carries an id, not a model, so a ride deleted between the
+        // change and this job is a quiet no-op instead of a failed job.
+        $ride = RideRequest::find($event->rideId);
 
         if ($ride === null) {
+            Log::info('ride notification skipped: ride no longer exists', [
+                'ride_request_id' => $event->rideId,
+                'change'          => $event->change,
+            ]);
+
             return;
         }
 
