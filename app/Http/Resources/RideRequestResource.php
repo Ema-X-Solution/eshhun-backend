@@ -29,7 +29,7 @@ class RideRequestResource extends JsonResource
             'extra_charges_amount'  => $this->extra_charges_amount,
             'driver_id'         => $this->driver_id,
             'driver_name'       => optional($this->driver)->display_name,
-            'rider_name'        => optional($this->rider)->display_name,
+            'rider_name'        => $this->riderName(),
             // Who is actually travelling. When the ride was booked for someone
             // else the driver needs that person's name, not the account
             // holder's, and other_rider_data is where the panel put it.
@@ -92,14 +92,22 @@ class RideRequestResource extends JsonResource
      * The passenger's name for the driver.
      *
      * A ride booked for someone else carries that person's details in
-     * other_rider_data, an array of lines written by the panel. The first
-     * non-empty line is the name; without one the account holder is the
-     * passenger.
+     * other_rider_data, written by the panel as a list of lines (a name, a
+     * phone, a note). The first non-empty line is the name. Without one, the
+     * account holder is the passenger.
      */
     public function passengerName()
     {
         if ((int) $this->is_ride_for_other === 1) {
             $data = $this->other_rider_data;
+
+            // The setter JSON-encodes whatever it is given, so the value can be
+            // a list of lines, an object, or a plain string. Any of them can
+            // hold the name.
+            if (is_string($data)) {
+                $decoded = json_decode($data, true);
+                $data = is_array($decoded) ? $decoded : [$data];
+            }
 
             if (is_array($data)) {
                 foreach ($data as $line) {
@@ -110,7 +118,39 @@ class RideRequestResource extends JsonResource
             }
         }
 
-        return optional($this->rider)->display_name;
+        return $this->riderName();
+    }
+
+    /**
+     * The rider's name, with a fallback.
+     *
+     * display_name is empty on an account that was made by the phone/OTP flow
+     * and never finished a profile, which is why this used to come back null
+     * on a perfectly normal ride. The driver gets whatever identifies the
+     * person: the display name, the name fields, the username, the number.
+     */
+    public function riderName()
+    {
+        $rider = $this->rider;
+
+        if (!$rider) {
+            return null;
+        }
+
+        $candidates = [
+            $rider->display_name,
+            trim(($rider->first_name ?? '') . ' ' . ($rider->last_name ?? '')),
+            $rider->username,
+            $rider->contact_number,
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_string($candidate) && trim($candidate) !== '') {
+                return trim($candidate);
+            }
+        }
+
+        return null;
     }
 
     /**
