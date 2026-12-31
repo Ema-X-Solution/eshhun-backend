@@ -65,8 +65,7 @@ class RouteServiceProvider extends ServiceProvider
         // The check lives here so it follows app.review_mode. Every bypass use is
         // logged in the OTP controllers.
         $isReviewPhone = function (Request $request) {
-            return config('app.review_mode') === true
-                && in_array((string) $request->input('contact_number'), ['98009800', '10001000'], true);
+            return is_review_account($request->input('contact_number'));
         };
 
         // OTP sending is limited per phone number, with a looser per-IP ceiling.

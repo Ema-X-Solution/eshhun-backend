@@ -57,6 +57,26 @@ function json_message_response( $message, $status_code = 200)
 	return response()->json( [ 'message' => $message ], $status_code );
 }
 
+/**
+ * Whether this phone number is one of the configured review accounts.
+ *
+ * The fixed code is only honoured while REVIEW_MODE is on and the number is
+ * listed in REVIEW_ACCOUNTS, so production has to opt in twice.
+ */
+function is_review_account($contact_number)
+{
+    return config('app.review_mode') === true
+        && in_array((string) $contact_number, config('app.review_accounts', []), true);
+}
+
+/**
+ * The fixed code those accounts use, from configuration.
+ */
+function review_otp()
+{
+    return (string) config('app.review_otp', '1000');
+}
+
 function json_custom_response( $response, $status_code = 200 )
 {
     return response()->json($response,$status_code);

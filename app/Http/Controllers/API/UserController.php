@@ -139,10 +139,8 @@ class UserController extends Controller
         $userStatus = $user->verified_otp ? 'Old User' : 'New User';
         // Review accounts keep the fixed code only while REVIEW_MODE is on.
         // Every use is logged so the bypass can be audited.
-        $reviewNumbers = ['98009800', '10001000'];
-        $isReviewAccount = config('app.review_mode') === true
-            && in_array((string) $request->contact_number, $reviewNumbers, true);
-        $otp = $isReviewAccount ? 1000 : rand(1000, 9999);
+        $isReviewAccount = is_review_account($request->contact_number);
+        $otp = $isReviewAccount ? (int) review_otp() : rand(1000, 9999);
 
         if ($isReviewAccount) {
             \Log::info('review account OTP bypass used', [
@@ -247,9 +245,8 @@ class UserController extends Controller
             ], 422);
         }
         
-        $isReviewBypass = config('app.review_mode') === true
-            && $request->otp == 1000
-            && in_array((string) $request->contact_number, ['98009800', '10001000'], true);
+        $isReviewBypass = is_review_account($request->contact_number)
+            && (string) $request->otp === review_otp();
 
         if ($isReviewBypass) {
             \Log::info('review account OTP bypass used on verify', [

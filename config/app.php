@@ -42,6 +42,22 @@ return [
     'review_mode' => (bool) env('REVIEW_MODE', false),
 
     /*
+    | The accounts the fixed code applies to, and the code itself.
+    |
+    | Both live here now instead of being hardcoded, so the bypass is off
+    | unless someone lists the numbers on purpose. REVIEW_MODE on its own no
+    | longer opens anything: with REVIEW_ACCOUNTS empty the fixed code is dead,
+    | even if the flag was left on by mistake.
+    |
+    | For a store review, set REVIEW_MODE=true and
+    | REVIEW_ACCOUNTS=10001000,98009800, then unset both afterwards.
+    */
+
+    'review_accounts' => array_values(array_filter(array_map('trim', explode(',', (string) env('REVIEW_ACCOUNTS', ''))))),
+
+    'review_otp' => (string) env('REVIEW_OTP', '1000'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------
