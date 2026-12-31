@@ -27,7 +27,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 Route::post('send-otp',[API\UserController::class, 'sendOtp'])->middleware('throttle:otp-send');
 Route::post('verify-otp',[API\UserController::class, 'verifyOtp'])->middleware('throttle:otp-verify');
 
-Route::get('test/push',[API\UserController::class, 'testPush']);
+// test/push is gone from the public routes: it pushed to any token a caller named.
 
 
 Route::post('register',[API\UserController::class, 'register']);
@@ -51,7 +51,8 @@ Route::get('riderequest-load-type/{id}', [ API\RideRequestController::class, 'lo
 
 
 
-Route::post('estimate-price-time', [ API\ServiceController::class, 'estimatePriceTime' ]);
+// Every call bills a Google distance-matrix request, so it is rate limited.
+Route::post('estimate-price-time', [ API\ServiceController::class, 'estimatePriceTime' ])->middleware('throttle:60,1');
 Route::get('appsetting', [ API\DashboardController::class, 'appsetting'] );
 Route::get('near-by-driver',[ App\Http\Controllers\HomeController::class, 'driverListMap' ]);
 

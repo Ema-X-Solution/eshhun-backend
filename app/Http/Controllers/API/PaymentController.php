@@ -390,46 +390,66 @@ class PaymentController extends Controller
             ], 400);
         }
 
-        try {
-                
-               $payments = DB::table('payments')->where('ride_request_id', $rideRequestId)->first();
-               
-                $driverId = DB::table('ride_requests')
-                    ->where('id', $rideRequestId)
-                    ->value('driver_id');
+        // The gateway's answer is checked before anything is marked paid, and
+        // the crediting below happens only once: a second callback for the same
+        // payment returns success without moving money again.
+        $verification = $this->verifyGatewayResponse($request, $rideRequestId);
 
-                DB::beginTransaction();
-                
-                    $result = Payment::updateOrCreate(
-                        // ['id' => $request['id']], // Condition to find the record
-                        ['id' => $payments->id],
-                        ['payment_status' => 'paid'] // Data to update
-                    );
-                
-                    // The money moves in walletTransaction() below, once, after
-                    // this commit. Crediting the driver's wallet here as well
-                    // paid every card ride twice.
-                    DB::commit();
-                   
-    
-               
-            } catch (\Exception $e) {
+        if ($verification !== true) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => null,
+                'error_description_key' => 'PAYMENT_NOT_VERIFIED',
+                'error_description' => 'The payment could not be verified with the gateway.',
+            ], 400);
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $payments = Payment::where('ride_request_id', $rideRequestId)->lockForUpdate()->first();
+
+            if (!$payments) {
                 DB::rollback();
-                // return response()->json([
-                //     // 'message' => 'System failure. DO NOT make a new payment, and please contact the support team.',
-                //     'message' => $e->getMessage(),
-                // ], 500);
+
                 return response()->json([
                     'is_succeeded' => false,
-                    'response_data' => [
-                        'message' => $e->getMessage()
-                        ],
-                    'error_description_key' => 'Server error',
-                    'error_description' => 'There was an issue processing your request.'
-                    ], 500);
-                
+                    'response_data' => null,
+                    'error_description_key' => 'payment_not_found',
+                    'error_description' => 'No payment record for this ride.',
+                ], 404);
             }
-            
+
+            if ($payments->payment_status === 'paid') {
+                DB::rollback();
+
+                \Log::info('successful-payment: already paid, nothing credited again', [
+                    'ride_request_id' => $rideRequestId,
+                    'payment_id'      => $payments->id,
+                ]);
+
+                return response('', 200);
+            }
+
+            $payments->payment_status = 'paid';
+            $payments->save();
+
+            $result = $payments;
+
+            DB::commit();
+        } catch (\Exception $e) {
+            DB::rollback();
+
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => [
+                    'message' => $e->getMessage()
+                    ],
+                'error_description_key' => 'Server error',
+                'error_description' => 'There was an issue processing your request.'
+                ], 500);
+        }
+
             $ride_request = RideRequest::find($result->ride_request_id);
 
             $status_code = 200;
@@ -639,6 +659,85 @@ class PaymentController extends Controller
      * A gateway counts as configured only when it is enabled and has real credentials.
      * With none configured, no payment may be marked paid and no wallet may be credited.
      */
+    /**
+     * Is this callback really from the gateway?
+     *
+     * The gateway signs the payment it is confirming: an HMAC-SHA256 over
+     * "<payment id>|<amount>|<ride request id>" with the secret from the
+     * gateway's own configuration, sent as `signature`. The amount the gateway
+     * reports must also match the stored payment. With no secret configured
+     * nothing can be verified, so nothing is marked paid.
+     */
+    private function verifyGatewayResponse(Request $request, $rideRequestId)
+    {
+        $payments = Payment::where('ride_request_id', $rideRequestId)->first();
+
+        if (!$payments) {
+            \Log::warning('successful-payment refused: no payment record', ['ride_request_id' => $rideRequestId]);
+            return false;
+        }
+
+        $signature = $request->input('signature') ?? $request->input('sign');
+
+        if (empty($signature)) {
+            \Log::warning('successful-payment refused: no signature', ['ride_request_id' => $rideRequestId]);
+            return false;
+        }
+
+        // The amount the gateway says it took has to be the amount owed.
+        $amount = $request->input('amount');
+        if ($amount !== null && $amount !== '' && abs((float) $amount - (float) $payments->total_amount) > 0.001) {
+            \Log::warning('successful-payment refused: amount mismatch', [
+                'ride_request_id' => $rideRequestId,
+                'gateway_amount'  => $amount,
+                'payment_amount'  => $payments->total_amount,
+            ]);
+            return false;
+        }
+
+        $gateway = \App\Models\PaymentGateway::where('status', 1)
+            ->where('type', '!=', 'cash')
+            ->first();
+
+        if (!$gateway) {
+            \Log::warning('successful-payment refused: no gateway configured');
+            return false;
+        }
+
+        $config = $gateway->is_test ? $gateway->test_value : $gateway->live_value;
+        $secret = null;
+
+        if (is_array($config)) {
+            foreach (['secret', 'secret_key', 'merchant_key', 'signature_key', 'key'] as $key) {
+                if (!empty($config[$key])) {
+                    $secret = (string) $config[$key];
+                    break;
+                }
+            }
+        }
+
+        if (empty($secret)) {
+            \Log::warning('successful-payment refused: gateway has no secret to verify with', [
+                'gateway_id' => $gateway->id,
+                'type'       => $gateway->type,
+            ]);
+            return false;
+        }
+
+        $payload = $payments->id . '|' . $payments->total_amount . '|' . $rideRequestId;
+        $expected = hash_hmac('sha256', $payload, $secret);
+
+        if (!hash_equals($expected, (string) $signature)) {
+            \Log::warning('successful-payment refused: signature mismatch', [
+                'ride_request_id' => $rideRequestId,
+                'gateway_id'      => $gateway->id,
+            ]);
+            return false;
+        }
+
+        return true;
+    }
+
     private function hasConfiguredPaymentGateway()
     {
         try {

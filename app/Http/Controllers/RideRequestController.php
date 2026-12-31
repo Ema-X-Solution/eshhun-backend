@@ -98,12 +98,33 @@ class RideRequestController extends Controller
 
         $service = Service::with('region')->where('id',$request->service_id)->first();
         $data['distance_unit'] = $service->region->distance_unit ?? 'km';
-        
-        if ((int) $request->is_schedule === 1) {
+
+        if ($request->is('api/*')) {
+            // The device does not decide who booked the ride or what state it
+            // starts in: the rider comes from the token and the status from
+            // whether this is a scheduled ride.
+            $data['rider_id'] = auth()->id();
+            $data['status'] = ((int) $request->is_schedule === 1) ? 'schedule' : 'pending';
+
+            // The fare is the server's. A posted amount that does not match
+            // the server's own estimate for the same service, distance and
+            // time is refused instead of being stored.
+            $fare_check = $this->postedFareMatches($request, $service, $coupon ?? null);
+
+            if ($fare_check !== true) {
+                return response()->json([
+                    'is_succeeded' => false,
+                    'response_data' => [
+                        'message' => __('message.fare_mismatch'),
+                    ],
+                    'error_description_key' => 'FARE_MISMATCH',
+                    'error_description' => __('message.fare_mismatch'),
+                ], 400);
+            }
+        } elseif ((int) $request->is_schedule === 1) {
             $data['status'] = 'schedule';
         }
 
-        
         $result = RideRequest::create($data);
 
         // Fare drift check (log only): the stored and charged amount is never changed here.
@@ -194,6 +215,93 @@ class RideRequestController extends Controller
 		
 	
         return redirect()->route('riderequest.index')->withSuccess($message);
+    }
+
+    /**
+     * Does the posted total match what the server would charge for this ride?
+     *
+     * The app books the fare the estimate endpoint gave it, and the estimate is
+     * computed by calculateRideFares(), the same formula used here, so a
+     * legitimate booking matches exactly. Extra charges and helper fees are
+     * posted separately and are taken off before the comparison.
+     */
+    protected function postedFareMatches(Request $request, $service, $coupon = null)
+    {
+        $posted = $request->total_amount;
+
+        if ($posted === null || $posted === '' || !$service) {
+            return true;
+        }
+
+        // The app sends distance_in_unit as a whole number of kilometres, so
+        // it has already lost its decimals; dropoff_distance_in_meters is the
+        // same distance to the metre and is what the estimate was built from.
+        $meters = $request->dropoff_distance_in_meters;
+        if ($meters !== null && (float) $meters > 0) {
+            $distance = (float) $meters / 1000;
+        } else {
+            $distance = $request->distance_in_unit;
+            if ($distance === null || (float) $distance <= 0) {
+                $distance = $request->distance;
+            }
+        }
+
+        $seconds = (float) ($request->dropoff_time_in_seconds ?? 0);
+
+        $service_data = [
+            'distance_unit'    => optional($service->region)->distance_unit ?? 'km',
+            'minimum_distance' => $service->minimum_distance,
+            'base_fare'        => $service->base_fare,
+            'per_distance'     => $service->per_distance,
+            'per_minute_drive' => $service->per_minute_drive,
+        ];
+
+        $fare = calculateRideFares((float) $distance, $seconds, $service_data, $coupon);
+
+        $server_total = (float) $fare['total_amount'];
+        $server_subtotal = (float) $fare['subtotal'];
+
+        $extra = (float) ($request->extra_charges_amount ?? 0);
+        $helper = (float) ($request->total_helper_fee ?? 0);
+
+        // The app may or may not fold the extra charges and the helper fee
+        // into the total it posts, so every honest reading of the number is
+        // accepted. A fare rewritten on the device matches none of them.
+        $candidates = [
+            (float) $posted,
+            (float) $posted - $extra,
+            (float) $posted - $extra - $helper,
+        ];
+
+        // A baisa of rounding either way is not a mismatch.
+        $tolerance = max(0.05, $server_total * 0.01);
+
+        foreach ($candidates as $posted_net) {
+            if (abs($posted_net - $server_total) <= $tolerance
+                || abs($posted_net - $server_subtotal) <= $tolerance) {
+                return true;
+            }
+        }
+
+        $posted_net = (float) $posted;
+
+        try {
+            \Log::channel('fares')->warning('booking refused: posted fare does not match the server estimate', [
+                'time'            => now()->toDateTimeString(),
+                'rider_id'        => auth()->id(),
+                'service_id'      => $service->id ?? null,
+                'distance_app'    => $distance,
+                'seconds_app'     => $seconds,
+                'client_amount'   => (float) $posted,
+                'client_net'      => round($posted_net, 3),
+                'server_total'    => round($server_total, 3),
+                'server_subtotal' => round($server_subtotal, 3),
+            ]);
+        } catch (\Throwable $e) {
+            // Logging must never change the answer.
+        }
+
+        return false;
     }
 
     public function acceptRideRequest(Request $request)
@@ -409,9 +517,11 @@ class RideRequestController extends Controller
                 ], 400);
             }
 
+            // completed is deliberately absent: a ride is finished through
+            // complete-riderequest, which does the payment and the accounting.
             if ($request->filled('status') && ! in_array($request->status, [
                 'pending', 'new_ride_requested', 'schedule', 'accepted',
-                'arrived', 'started', 'end_ride', 'completed', 'canceled',
+                'arrived', 'started', 'end_ride', 'canceled',
             ], true)) {
                 return response()->json([
                     'is_succeeded' => false,

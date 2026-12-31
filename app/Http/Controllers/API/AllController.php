@@ -41,6 +41,19 @@ class AllController extends Controller
     
     public function getWallet(Request $request)
     {
+        // A guest used to reach auth()->user()->id and get a 500. Answer the
+        // way the rest of the API does instead.
+        if (auth()->user() == null) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => [
+                    'message' => __('message.action_is_unauthorized'),
+                ],
+                'error_description_key' => 'UNAUTHENTICATED',
+                'error_description' => __('message.action_is_unauthorized'),
+            ], 401);
+        }
+
         $wallet = WalletHistory::myWalletHistory();
 
         $wallet->when(request('user_id'), function ($q) {

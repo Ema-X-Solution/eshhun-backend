@@ -141,4 +141,4 @@ Route::group(['middleware' => ['auth', 'verified', 'admin']], function()
 
 });
 
-Route::get('/ajax-list',[ HomeController::class, 'getAjaxList' ])->name('ajax-list');
+Route::get('/ajax-list',[ HomeController::class, 'getAjaxList' ])->middleware('auth')->name('ajax-list');

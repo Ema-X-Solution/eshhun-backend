@@ -413,6 +413,7 @@
     'ride_already_started' => 'The trip has already started, so it has to be completed.',
     'ride_already_canceled' => 'This ride is already canceled.',
     'ride_cannot_cancel_now' => 'This ride can no longer be canceled.',
+    'fare_mismatch' => 'The fare for this ride does not match the server estimate. Please refresh the price and try again.',
     'ride_already_taken' => 'Another driver already took this ride.',
 
 );

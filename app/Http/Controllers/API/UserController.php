@@ -832,10 +832,8 @@ class UserController extends Controller
         $user = Auth::user();
 
         if($request->is('api*')){
-            $clear = request('clear');
-            if( $clear != null ) {
-                $user->$clear = null;
-            }
+            // The old code nulled whatever column name arrived in ?clear=,
+            // which let a caller blank any field on their own row.
 
             // Signing out must stop this device's pushes for this account, or
             // the phone keeps receiving them after the account is gone from it.

@@ -662,11 +662,41 @@ class RideRequestController extends Controller
         $is_rider = $rating_user_type === 'rider';
         $is_driver = $rating_user_type === 'driver';
 
+        // Only someone on this ride may rate it.
+        $user_id = (int) auth()->id();
+        $is_party = ((int) $ride_request->rider_id === $user_id)
+            || (!empty($ride_request->driver_id) && (int) $ride_request->driver_id === $user_id);
+
+        if (!$is_party) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => [
+                    'message' => __('message.ride_not_authorized'),
+                ],
+                'error_description_key' => 'not_authorized',
+                'error_description' => __('message.ride_not_authorized'),
+            ], 403);
+        }
+
         $data['rider_id'] = $is_driver ? $ride_request->rider_id : null;
         $data['driver_id'] = $is_rider ? $ride_request->driver_id : null;
         $msg="";
         $data['rating_by'] = $rating_user_type;
-        RideRequestRating::updateOrCreate([ 'id' => $request->id ], $data);
+
+        // One rating per side per ride, found by the ride and the side and
+        // never by an id from the request, so a caller cannot overwrite
+        // somebody else's rating.
+        unset($data['id']);
+
+        $existing = RideRequestRating::where('ride_request_id', $ride_request->id)
+            ->where('rating_by', $rating_user_type)
+            ->first();
+
+        if ($existing) {
+            $existing->fill($data)->update();
+        } else {
+            RideRequestRating::create($data);
+        }
 
         if($is_rider) {
             $ride_request->update(['is_rider_rated' => true]);
@@ -726,9 +756,14 @@ class RideRequestController extends Controller
         
         $google_map_api_key = env('GOOGLE_MAP_KEY');
         
+        // Query parameters, not string concatenation: a search text with an
+        // & or a ? in it used to rewrite the request that was sent.
         $response = Http::withHeaders([
             'Accept-Language' => request('language'),
-        ])->get('https://maps.googleapis.com/maps/api/place/autocomplete/json?input='.request('search_text').'&key='.$google_map_api_key);
+        ])->get('https://maps.googleapis.com/maps/api/place/autocomplete/json', [
+            'input' => request('search_text'),
+            'key'   => $google_map_api_key,
+        ]);
 
         return $response->json();
     }

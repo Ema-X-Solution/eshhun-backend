@@ -252,6 +252,13 @@ class HomeController extends Controller
         $items = array();
         $value = $request->q;
         $auth_user = authSession();
+
+        // Signed in only: this lists other accounts by name and was reachable
+        // without a session.
+        if ($auth_user == null) {
+            return response()->json([]);
+        }
+
         switch ($request->type) {
             case 'permission':
                 $items = \App\Models\Permission::select('id','name as text')->whereNull('parent_id');

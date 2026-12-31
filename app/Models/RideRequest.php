@@ -171,6 +171,12 @@ class RideRequest extends Model
     {
         $user = auth()->user();
 
+        // No account, no rows, and an account with no matching role gets
+        // nothing either: this used to fall through to every ride.
+        if ($user == null) {
+            return $query->whereRaw('1 = 0');
+        }
+
         if($user->hasAnyRole(['admin','demo_admin']) ) {
             return $query;
         }
@@ -181,15 +187,17 @@ class RideRequest extends Model
             });
         }
 
-        if($user->hasRole('rider')) {
+        // Role first, account type second: an app account made through the
+        // phone flow may not carry the spatie role yet.
+        if($user->hasRole('rider') || $user->user_type === 'rider') {
             return $query->where('rider_id', $user->id);
         }
 
-        if($user->hasRole('driver')) {
+        if($user->hasRole('driver') || $user->user_type === 'driver') {
             return $query->where('driver_id', $user->id);
         }
 
-        return $query;
+        return $query->whereRaw('1 = 0');
     }
 
     public function getOtherRiderDataAttribute($value)
