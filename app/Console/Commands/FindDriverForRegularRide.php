@@ -52,7 +52,10 @@ class FindDriverForRegularRide extends Command
                 // ->whereHas('rideRequestHistory',function ($q){
                 //     $q->where('history_type','!=','completed')->where('history_type','!=','canceled')->where('history_type','!=','in_progress');
                 // });
-                ->where('status', 'new_ride_requested')
+                // The app books a ride as 'pending' and the panel writes
+                // 'new_ride_requested'. Both mean the same thing here: nobody
+                // is driving it yet, so both are waiting for a driver.
+                ->whereIn('status', ['pending', 'new_ride_requested'])
                 ->get();
 
         if ( count($requested_ride) == 0 ) {
