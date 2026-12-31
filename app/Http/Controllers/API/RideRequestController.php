@@ -399,7 +399,10 @@ class RideRequestController extends Controller
         }
         $service = $ride_request->service;
 
-        $start_datetime = $ride_request->rideRequestHistory()->where('history_type', 'in_progress')->pluck('datetime')->first();
+        // The app writes 'started' when the driver begins the trip; the panel
+        // writes 'in_progress'. Reading only one of them left the start time
+        // null and every duration and waiting time at zero.
+        $start_datetime = $ride_request->rideRequestHistory()->whereIn('history_type', ['in_progress', 'started'])->pluck('datetime')->first();
         
         $duration = calculateRideDuration($start_datetime);
 

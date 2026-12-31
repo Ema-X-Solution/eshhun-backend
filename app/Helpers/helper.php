@@ -162,6 +162,18 @@ function saveRideHistory($data)
             $sendTo = removeValueFromArray(['admin', 'rider'], $user_type);
             break;
         
+        // The app writes 'started' for the same moment the panel calls
+        // 'in_progress', so it gets the same history entry and message.
+        case 'started':
+            $data['history_message'] = __('message.ride.in_progress');
+            $history_data = [
+                'driver_id' => $ride_request->driver_id,
+                'driver_name' => optional($ride_request->driver)->display_name ?? '',
+            ];
+            $mqtt_event = 'ride_request_status';
+            $sendTo = removeValueFromArray(['admin', 'rider'], $user_type);
+            break;
+
         // ride is in progress from the start to the end location
         case 'in_progress':
             $data['history_message'] = __('message.ride.in_progress');

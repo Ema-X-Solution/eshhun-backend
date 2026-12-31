@@ -73,7 +73,9 @@ class RideRequest extends Model
     }
 
     public function rideRequestStartTime() {
-        return $this->rideRequestHistory()->where('history_type', 'in_progress')->pluck('datetime')->first();
+        // 'started' is what the app writes, 'in_progress' what the panel
+        // writes. Both mean the trip began.
+        return $this->rideRequestHistory()->whereIn('history_type', ['in_progress', 'started'])->pluck('datetime')->first();
     }
 
     public function rideRequestCompletedTime() {
