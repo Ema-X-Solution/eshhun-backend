@@ -12,7 +12,10 @@ class DriverDashboardResource extends JsonResource
         // Newest first. Without an order the database is free to hand back any
         // matching row, so a driver with an old unfinished ride could be shown
         // that one instead of the ride they are actually on.
-        $on_ride_request = $this->driverRideRequestDetail()->whereNotIn('status', ['canceled'])->where('is_driver_rated',false)
+        // Only a ride that is actually running. This used to accept completed
+        // rides that were not yet rated, so a driver with nothing active was
+        // handed an old finished ride as their current one.
+        $on_ride_request = $this->driverRideRequestDetail()->whereIn('status', ['pending', 'new_ride_requested', 'accepted', 'arrived', 'started', 'in_progress'])->where('is_driver_rated',false)
                         // ->whereHas('payment',function ($q) {
                         //     $q->whereNull('payment_status')->orWhere('payment_status', 'pending');
                         // })

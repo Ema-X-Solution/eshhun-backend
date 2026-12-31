@@ -867,11 +867,16 @@ function timeAgoFormate($date)
         return '-';
     }
 
-    date_default_timezone_set('UTC');
+    // Rows are stored in the application's timezone, not in UTC. Forcing UTC
+    // here read a stored local timestamp four hours into the future, so a
+    // notification created a second ago showed as "in 4 hours".
+    $timezone = config('app.timezone') ?: date_default_timezone_get();
 
-    $diff_time= \Carbon\Carbon::createFromTimeStamp(strtotime($date))->diffForHumans();
+    $time = $date instanceof \DateTimeInterface
+        ? \Carbon\Carbon::instance($date)
+        : \Carbon\Carbon::parse($date, $timezone);
 
-    return $diff_time;
+    return $time->diffForHumans();
 }
 
 function envChanges($type,$value)

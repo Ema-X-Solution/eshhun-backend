@@ -219,6 +219,7 @@ class RideRequestController extends Controller
                 'distance_unit'  => $ride->distance_unit,
                 'total_amount'   => $ride->total_amount,
                 'seat_count'     => $ride->seat_count,
+                'load_type_id'   => $ride->load_type_id,
                 'payment_type'   => $ride->payment_type,
                 'good_value'     => $ride->good_value,
                 'helper_count'   => $ride->helper_count,
