@@ -19,6 +19,7 @@ class RideRequestResource extends JsonResource
             'id'                => $this->id,
             'rider_id'          => $this->rider_id,
             'service_id'        => $this->service_id,
+            'load_type_id'      => $this->load_type_id,
             'datetime'          => $this->datetime,
             'is_schedule'       => $this->is_schedule,
             'ride_attempt'      => $this->ride_attempt,
