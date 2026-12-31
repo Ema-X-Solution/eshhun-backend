@@ -210,6 +210,10 @@ class SettingController extends Controller
             envChanges($key, str_replace('#','',$value));
         }
         Artisan::call('cache:clear');
+        // A cached config keeps the old values after .env changes, so an edit
+        // made from the panel would silently do nothing until someone cleared
+        // it by hand.
+        Artisan::call('config:clear');
         return redirect()->route('setting.index', ['page' => $page])->withSuccess(ucfirst($envtype).' '.__('message.updated'));
     }
 
