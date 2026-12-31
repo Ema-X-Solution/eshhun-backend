@@ -127,7 +127,7 @@ function saveRideHistory($data)
                 'rider_id' => $ride_request->rider_id,
                 'rider_name' => optional($ride_request->rider)->display_name ?? '',
             ];
-            $sendTo = removeValueFromArray(['admin', 'rider'], $user_type);
+            $sendTo = ['admin', 'rider'];
             break;
         
         case 'no_drivers_available':
@@ -140,7 +140,7 @@ function saveRideHistory($data)
                 'driver_name' => optional($ride_request->driver)->display_name ?? '',
             ];
             $mqtt_event = 'ride_request_status';
-            $sendTo = removeValueFromArray(['admin', 'rider'], $user_type);
+            $sendTo = ['admin', 'rider'];
             break;
         case 'arriving':
             $data['history_message'] = __('message.ride.arriving');
@@ -149,7 +149,7 @@ function saveRideHistory($data)
                 'driver_name' => optional($ride_request->driver)->display_name ?? '',
             ];
             $mqtt_event = 'ride_request_status';
-            $sendTo = removeValueFromArray(['admin', 'rider'], $user_type);
+            $sendTo = ['admin', 'rider'];
             break;
 
         case 'arrived':
@@ -159,7 +159,7 @@ function saveRideHistory($data)
                 'driver_name' => optional($ride_request->driver)->display_name ?? '',
             ];
             $mqtt_event = 'ride_request_status';
-            $sendTo = removeValueFromArray(['admin', 'rider'], $user_type);
+            $sendTo = ['admin', 'rider'];
             break;
         
         // The app writes 'started' for the same moment the panel calls
@@ -171,7 +171,7 @@ function saveRideHistory($data)
                 'driver_name' => optional($ride_request->driver)->display_name ?? '',
             ];
             $mqtt_event = 'ride_request_status';
-            $sendTo = removeValueFromArray(['admin', 'rider'], $user_type);
+            $sendTo = ['admin', 'rider'];
             break;
 
         // ride is in progress from the start to the end location
@@ -182,7 +182,7 @@ function saveRideHistory($data)
                 'driver_name' => optional($ride_request->driver)->display_name ?? '',
             ];
             $mqtt_event = 'ride_request_status';
-            $sendTo = removeValueFromArray(['admin', 'rider'], $user_type);
+            $sendTo = ['admin', 'rider'];
             break;
         
         case 'canceled':
@@ -215,7 +215,8 @@ function saveRideHistory($data)
             }
             
             $mqtt_event = 'ride_request_status';
-            $sendTo = removeValueFromArray(['admin', 'rider', 'driver'], $user_type);
+            // Tell the side that did not cancel.
+            $sendTo = ($ride_request->cancel_by == 'driver') ? ['admin', 'rider'] : ['admin', 'driver'];
             break;
 
         case 'driver_canceled':
@@ -225,7 +226,7 @@ function saveRideHistory($data)
                 'driver_name' => optional($ride_request->driver)->display_name ?? '',
             ];
             $mqtt_event = 'ride_request_status';
-            $sendTo = removeValueFromArray(['admin', 'rider'], $user_type);
+            $sendTo = ['admin', 'rider'];
             break;
 
         case 'rider_canceled':
@@ -234,7 +235,7 @@ function saveRideHistory($data)
                 'rider_id' => $ride_request->rider_id,
                 'rider_name' => optional($ride_request->rider)->display_name ?? '',
             ];
-            $sendTo = removeValueFromArray(['admin', 'rider'], $user_type);
+            $sendTo = ['admin', 'rider'];
             break;
         
         case 'completed':
@@ -244,7 +245,9 @@ function saveRideHistory($data)
                 'rider_name' => optional($ride_request->rider)->display_name ?? '',
             ];
             $mqtt_event = 'ride_request_status';
-            $sendTo = removeValueFromArray(['rider', 'driver'], $user_type);
+            // The driver completed the trip, so the rider is the one who needs
+            // to hear about it.
+            $sendTo = ['rider'];
             break;
         case 'payment_status_message':
             $data['history_message'] = __('message.ride.payment_status_message', ['id' => $ride_request->id, 'status' => __('message.'.optional($ride_request->payment)->payment_status) ]);
