@@ -834,30 +834,25 @@ class RideRequestController extends Controller
 
 
       
-   public function cancelRide($id)
+    public function cancelRide($id)
     {
-        // 1️⃣ Get pending ride first
-        $ride = DB::table('ride_requests')
-            ->where('id', $id)
-            ->where('status', 'pending')
-            ->first();
-    
+        $ride = RideRequest::where('id', $id)->first();
+
         if (!$ride) {
             return response()->json([
                 'is_succeeded' => false,
                 'response_data' => null,
                 'error_description_key' => 'INVALID_STATUS',
-                'error_description' => 'Ride not found or cannot be canceled',
+                'error_description' => 'Ride not found',
             ], 400);
         }
 
-        // Only the rider who booked the ride, or the driver assigned to it, may cancel it.
+        // Only the rider who booked the ride, or the driver on it, may cancel.
         $current_user = auth()->user();
-        $is_party = $current_user
-            && ((int) $ride->rider_id === (int) $current_user->id
-                || (!empty($ride->driver_id) && (int) $ride->driver_id === (int) $current_user->id));
+        $is_rider = $current_user && (int) $ride->rider_id === (int) $current_user->id;
+        $is_driver = $current_user && !empty($ride->driver_id) && (int) $ride->driver_id === (int) $current_user->id;
 
-        if (!$is_party) {
+        if (!$is_rider && !$is_driver) {
             return response()->json([
                 'is_succeeded' => false,
                 'response_data' => null,
@@ -865,40 +860,55 @@ class RideRequestController extends Controller
                 'error_description' => 'You are not allowed to cancel this ride request.',
             ], 403);
         }
-    
-        // 2️⃣ Update status
-        DB::table('ride_requests')
-            ->where('id', $id)
-            ->update([
-                'status' => 'canceled'
-            ]);
-    
-        // 3️⃣ Get driver FCM tokens
-        $deviceTokens = DB::table('users')
-            ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
-            ->where('users.user_type', 'driver')
-            ->where('users.service_id', $ride->service_id)
-            ->whereNotNull('user_fcm_tokens.token')
-            ->pluck('user_fcm_tokens.token')
-            ->toArray();
-    
-        // 4️⃣ Send FCM
-        if (!empty($deviceTokens)) {
-            FCMService::pushNotificationsToTokens(
-                $deviceTokens,
-                'Canceled Ride Request',
-                'Canceled Ride Request.',
-                [
-                    'ride_request_id' => $ride->id,
-                ]
-            );
+
+        $role = $is_rider ? 'rider' : 'driver';
+
+        // The rider may cancel until the driver arrives, the driver until the
+        // trip starts. After that the ride has to be completed.
+        if (!$this->canCancelRide($ride, $role)) {
+            $key = in_array($ride->status, ['started', 'in_progress'], true)
+                ? 'ride_already_started'
+                : ($ride->status === 'canceled' ? 'ride_already_canceled' : 'ride_cannot_cancel_now');
+
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => null,
+                'error_description_key' => 'INVALID_STATUS',
+                'error_description' => __('message.' . $key),
+            ], 400);
         }
-    
-        // 5️⃣ Response
+
+        $fee = $this->cancelRideRequest($ride, $role, request('reason'));
+
+        // Tell the other side, and only the other side: the old code pushed to
+        // every driver of the service.
+        $notify_user_id = $is_rider ? $ride->driver_id : $ride->rider_id;
+
+        if (!empty($notify_user_id)) {
+            $deviceTokens = DB::table('user_fcm_tokens')
+                ->where('user_id', $notify_user_id)
+                ->whereNotNull('token')
+                ->pluck('token')
+                ->toArray();
+
+            if (!empty($deviceTokens)) {
+                FCMService::pushNotificationsToTokens(
+                    $deviceTokens,
+                    'Ride canceled',
+                    __('message.ride.' . ($is_rider ? 'rider_canceled' : 'driver_canceled')),
+                    [
+                        'ride_request_id' => $ride->id,
+                    ]
+                );
+            }
+        }
+
         return response()->json([
             'is_succeeded' => true,
             'response_data' => [
-                'ride_request_id' => $id,
+                'ride_request_id' => $ride->id,
+                'cancel_by' => $role,
+                'cancelation_charges' => $fee,
                 'message' => 'Ride canceled successfully',
             ],
             'error_description_key' => null,

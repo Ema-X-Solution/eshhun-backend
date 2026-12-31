@@ -480,6 +480,42 @@ class RideRequestController extends Controller
                 ], 400);
             }
 
+            // Cancelling has its own rules: who may, until when, what it
+            // costs and who has to be told. Setting the status here skipped
+            // all of them.
+            if ($request->filled('status') && $request->status === 'canceled') {
+                $current_user = auth()->user();
+                $role = ((int) $riderequest->rider_id === (int) $current_user->id) ? 'rider' : 'driver';
+
+                if (! $this->canCancelRide($riderequest, $role)) {
+                    $key = in_array($riderequest->status, ['started', 'in_progress'], true)
+                        ? 'ride_already_started'
+                        : 'ride_cannot_cancel_now';
+
+                    return response()->json([
+                        'is_succeeded' => false,
+                        'response_data' => [
+                            'message' => __('message.' . $key),
+                        ],
+                        'error_description_key' => 'INVALID_STATUS',
+                        'error_description' => __('message.' . $key),
+                    ], 400);
+                }
+
+                $fee = $this->cancelRideRequest($riderequest, $role, $request->reason);
+
+                return response()->json([
+                    'is_succeeded' => true,
+                    'response_data' => [
+                        'message' => __('message.ride.canceled'),
+                        'cancel_by' => $role,
+                        'cancelation_charges' => $fee,
+                    ],
+                    'error_description_key' => null,
+                    'error_description' => null,
+                ], 200);
+            }
+
             $riderequest->fill($request->only([
                 'status', 'payment_type', 'datetime', 'seat_count',
                 'start_latitude', 'start_longitude', 'start_address',

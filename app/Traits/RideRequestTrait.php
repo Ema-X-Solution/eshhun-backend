@@ -46,6 +46,65 @@ trait RideRequestTrait {
     }
 
     /**
+     * Whether this account may cancel this ride right now.
+     *
+     * The rider may cancel until the driver arrives. The driver may cancel
+     * until the trip starts. Once the trip is under way neither may, because
+     * the ride has to be finished and paid for.
+     */
+    public function canCancelRide($ride_request, $role)
+    {
+        if ($ride_request == null) {
+            return false;
+        }
+
+        if (in_array($ride_request->status, ['started', 'in_progress', 'completed', 'canceled'], true)) {
+            return false;
+        }
+
+        if ($role === 'rider') {
+            return in_array($ride_request->status, ['pending', 'new_ride_requested', 'schedule', 'accepted'], true);
+        }
+
+        return in_array($ride_request->status, ['pending', 'new_ride_requested', 'schedule', 'accepted', 'arrived'], true);
+    }
+
+    /**
+     * Cancel a ride, from whichever path asked for it.
+     *
+     * Both the cancel endpoint and a status update from the app end up here, so
+     * who cancelled, what it costs and the driver being freed are decided in one
+     * place instead of only on the path somebody remembered.
+     */
+    public function cancelRideRequest($ride_request, $cancel_by = 'rider', $reason = null)
+    {
+        $was_accepted = in_array($ride_request->status, ['accepted', 'arrived'], true);
+
+        // The service's own cancellation fee, and only once a driver had
+        // accepted: cancelling before anyone was on their way costs nothing.
+        $fee = 0;
+        if ($was_accepted && $ride_request->service) {
+            $fee = (float) ($ride_request->service->cancellation_fee ?? 0);
+        }
+
+        $ride_request->status = 'canceled';
+        $ride_request->cancel_by = $cancel_by;
+        $ride_request->cancelation_charges = $fee;
+        if ($reason != null) {
+            $ride_request->reason = $reason;
+        }
+        $ride_request->save();
+
+        saveRideHistory([
+            'history_type'    => 'canceled',
+            'ride_request_id' => $ride_request->id,
+            'ride_request'    => $ride_request,
+        ]);
+
+        return $fee;
+    }
+
+    /**
      * The answer a stranger gets for someone else's ride. Same envelope as the
      * rest of the API so the app shows the message instead of crashing.
      */

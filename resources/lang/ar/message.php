@@ -401,5 +401,8 @@
     'ride_status_invalid' => 'حالة الرحلة غير صحيحة.',
     'driver_only' => 'قائمة الرحلات المتاحة للسائقين فقط.',
     'ride_already_paid' => 'هذه الرحلة مدفوعة بالفعل.',
+    'ride_already_started' => 'الرحلة بدأت بالفعل، فلازم تتكمل.',
+    'ride_already_canceled' => 'هذه الرحلة ملغية بالفعل.',
+    'ride_cannot_cancel_now' => 'لم يعد ممكن إلغاء هذه الرحلة.',
 
 );

@@ -410,6 +410,9 @@
     'ride_status_invalid' => 'That ride status is not valid.',
     'driver_only' => 'Only a driver can list available rides.',
     'ride_already_paid' => 'This ride is already paid.',
+    'ride_already_started' => 'The trip has already started, so it has to be completed.',
+    'ride_already_canceled' => 'This ride is already canceled.',
+    'ride_cannot_cancel_now' => 'This ride can no longer be canceled.',
 
 );
 
