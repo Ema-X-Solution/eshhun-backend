@@ -673,17 +673,25 @@ class RideRequestController extends Controller
         }
         $data = $request->all();
 
-        $data['rider_id'] = auth()->user()->user_type == 'driver' ? $ride_request->rider_id : null;
-        $data['driver_id'] = auth()->user()->user_type == 'rider' ? $ride_request->driver_id : null;
+        // user_type is what every app account carries. The spatie roles are
+        // only assigned on the panel paths, so asking for a 'rider' role meant
+        // an app rider was never marked as having rated, and the app asked them
+        // to rate the same ride forever.
+        $rating_user_type = auth()->user()->user_type;
+        $is_rider = $rating_user_type === 'rider';
+        $is_driver = $rating_user_type === 'driver';
+
+        $data['rider_id'] = $is_driver ? $ride_request->rider_id : null;
+        $data['driver_id'] = $is_rider ? $ride_request->driver_id : null;
         $msg="";
-        $data['rating_by'] = auth()->user()->user_type;
+        $data['rating_by'] = $rating_user_type;
         RideRequestRating::updateOrCreate([ 'id' => $request->id ], $data);
-        
-        if(auth()->user()->hasRole('rider')) {
+
+        if($is_rider) {
             $ride_request->update(['is_rider_rated' => true]);
             $msg = __('message.rated_successfully', ['form' => __('message.rider')]);
         }
-        if(auth()->user()->hasRole('driver')) {
+        if($is_driver) {
             $ride_request->update(['is_driver_rated' => true]);
             $msg = __('message.rated_successfully', ['form' => __('message.driver')]);
         }
@@ -697,11 +705,11 @@ class RideRequestController extends Controller
         $notify_data->success_message = $msg;
         $notify_data->result = new RideRequestResource($ride_request);
 
-        if( auth()->user()->hasRole('driver') ) {
+        if( $is_driver ) {
             dispatch(new NotifyViaMqtt('ride_request_status_'.$ride_request->rider_id, json_encode($notify_data)));
         }
 
-        if( auth()->user()->hasRole('rider') ) {
+        if( $is_rider ) {
             dispatch(new NotifyViaMqtt('ride_request_status_'.$ride_request->driver_id, json_encode($notify_data)));
         }
 
