@@ -9,14 +9,16 @@ class RiderDashboardResource extends JsonResource
 {
     public function toArray($request)
     {
-        $ride_request = $this->riderRideRequestDetail()->where('is_schedule', 0)->where('driver_id', null)->whereNotIn('status', ['canceled','completed'])->where('is_rider_rated', false)->first();
-        $on_ride_request = $this->riderRideRequestDetail()->where('driver_id', '!=', null)->whereNotIn('status', ['canceled'])->where('is_rider_rated',false)
+        // Newest first. Without an order the dashboard showed whichever row
+        // the database happened to return, which could be a ride from days ago.
+        $ride_request = $this->riderRideRequestDetail()->where('is_schedule', 0)->where('driver_id', null)->whereNotIn('status', ['canceled','completed'])->where('is_rider_rated', false)->orderByDesc('id')->first();
+        $on_ride_request = $this->riderRideRequestDetail()->where('driver_id', '!=', null)->whereNotIn('status', ['canceled'])->where('is_rider_rated',false)->orderByDesc('id')
                         // ->whereHas('payment',function ($q) {
                         //     $q->where('payment_status', 'pending');
                         // })
                         ->first();
          
-        $pending_payment_ride_request = $this->riderRideRequestDetail()->where('status', 'completed')->where('is_rider_rated',true)
+        $pending_payment_ride_request = $this->riderRideRequestDetail()->where('status', 'completed')->where('is_rider_rated',true)->orderByDesc('id')
                         ->whereHas('payment',function ($q) {
                             $q->where('payment_status', 'pending');
                         })
