@@ -9,16 +9,23 @@ class DriverDashboardResource extends JsonResource
 {
     public function toArray($request)
     {
+        // Newest first. Without an order the database is free to hand back any
+        // matching row, so a driver with an old unfinished ride could be shown
+        // that one instead of the ride they are actually on.
         $on_ride_request = $this->driverRideRequestDetail()->whereNotIn('status', ['canceled'])->where('is_driver_rated',false)
                         // ->whereHas('payment',function ($q) {
                         //     $q->whereNull('payment_status')->orWhere('payment_status', 'pending');
                         // })
+                        ->orderByDesc('created_at')
+                        ->orderByDesc('id')
                         ->first();
         
         $pending_payment_ride_request = $this->driverRideRequestDetail()->where('status', 'completed')->where('is_driver_rated',true)
                         ->whereHas('payment',function ($q) {
                             $q->where('payment_status', 'pending');
                         })
+                        ->orderByDesc('created_at')
+                        ->orderByDesc('id')
                         ->first();
         $rider = isset($on_ride_request) && optional($on_ride_request->rider) ? $on_ride_request->rider :  null;
         $payment = isset($pending_payment_ride_request) && optional($pending_payment_ride_request->payment) ? $pending_payment_ride_request->payment : null;
