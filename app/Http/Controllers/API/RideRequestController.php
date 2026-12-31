@@ -215,11 +215,36 @@ class RideRequestController extends Controller
             $page
         );
 
-        $data = collect($paginator->items())->map(function ($ride) {
+        // The card needs the names, not the ids: the app has no service list to
+        // resolve them against when it is showing open requests. Same values
+        // the detail resource returns. Looked up once per distinct id rather
+        // than once per row.
+        $serviceNames = [];
+        $subServiceNames = [];
+
+        $data = collect($paginator->items())->map(function ($ride) use (&$serviceNames, &$subServiceNames) {
+            $serviceId = (int) $ride->service_id;
+
+            if (!array_key_exists($serviceId, $serviceNames)) {
+                $serviceNames[$serviceId] = optional(\App\Models\Service::find($serviceId))->name;
+            }
+
+            $subServiceId = (int) $ride->sub_service_id;
+            $subServiceName = null;
+
+            if ($subServiceId > 0) {
+                if (!array_key_exists($subServiceId, $subServiceNames)) {
+                    $subServiceNames[$subServiceId] = optional(\App\Models\Service::find($subServiceId))->name;
+                }
+                $subServiceName = $subServiceNames[$subServiceId];
+            }
+
             return [
                 'id'             => $ride->id,
                 'service_id'     => $ride->service_id,
+                'service_name'   => $serviceNames[$serviceId],
                 'sub_service_id' => $ride->sub_service_id,
+                'sub_service_name' => $subServiceName,
                 'datetime'       => $ride->datetime,
                 'is_schedule'    => $ride->is_schedule,
                 'status'         => $ride->status,
