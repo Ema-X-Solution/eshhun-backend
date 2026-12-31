@@ -14,8 +14,24 @@ class WalletController extends Controller
 {
     public function saveWallet(Request $request)
     {
+        // Nothing legitimate calls this from the app: a balance only moves
+        // through a payment, a refund or a withdrawal. It is admin-only now so
+        // a stray request cannot mint balance, and the API route is gone.
+        $actor = auth()->user();
+
+        if ($actor == null || !method_exists($actor, 'hasRole') || !$actor->hasRole('admin')) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => [
+                    'message' => __('message.action_is_unauthorized'),
+                ],
+                'error_description_key' => 'FORBIDDEN',
+                'error_description' => __('message.action_is_unauthorized'),
+            ], 403);
+        }
+
         $data = $request->all();
-        $user_id = request()->user_id ?? auth()->user()->id;
+        $user_id = request()->user_id ?? $actor->id;
         $data['user_id'] = $user_id;
         $wallet =  Wallet::firstOrCreate(
             [ 'user_id' => $user_id ]

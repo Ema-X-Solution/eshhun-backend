@@ -90,6 +90,25 @@ class ComplaintCommentController extends Controller
     {
         $comment = ComplaintComment::findOrFail($id);
 
+        // A comment belongs to whoever wrote it; an admin may also change it.
+        $user = auth()->user();
+        $isAdmin = $user != null && method_exists($user, 'hasRole') && $user->hasRole('admin');
+
+        if (!$isAdmin && ($user == null || (int) $comment->user_id !== (int) $user->id)) {
+            if (request()->is('api/*')) {
+                return response()->json([
+                    'is_succeeded' => false,
+                    'response_data' => [
+                        'message' => __('message.action_is_unauthorized'),
+                    ],
+                    'error_description_key' => 'FORBIDDEN',
+                    'error_description' => __('message.action_is_unauthorized'),
+                ], 403);
+            }
+
+            abort(403, __('message.action_is_unauthorized'));
+        }
+
         // ComplaintComment data...
         $comment->fill($request->all())->update();
 

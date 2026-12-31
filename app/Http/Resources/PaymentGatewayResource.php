@@ -20,8 +20,8 @@ class PaymentGatewayResource extends JsonResource
             'type'      => $this->type,
             'status'    => $this->status,
             'is_test'   => $this->is_test,
-            'test_value'=> $this->test_value,
-            'live_value'=> $this->live_value,
+            // test_value and live_value are the gateway's own secret keys.
+            // They are never sent to a client.
             'gateway_image' =>  getSingleMedia($this, 'gateway_image', null),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,            

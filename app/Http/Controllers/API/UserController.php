@@ -460,17 +460,25 @@ class UserController extends Controller
             ], 422);
         }
 
-        $input = $request->all();
-        $input['user_type'] = $input['user_type'] ?? 'driver';
-        $input['status'] = $input['status'] ?? 'pending';
-        $input['display_name'] = trim(($input['first_name'] ?? '') . ' ' . ($input['last_name'] ?? ''));
-        $input['is_available'] = 1;
-        $input['username'] = $input['username'] ?? ($input['email'] ?? $input['contact_number']);
+        // Only the profile fields this screen owns. Role, status, verification
+        // and availability are the server's to set: the request used to be
+        // written straight onto the user, so a driver could register itself as
+        // verified, active, or an admin.
+        $input = $request->only([
+            'first_name', 'last_name', 'email', 'contact_number',
+            'address', 'gender', 'service_id', 'profile_image',
+        ]);
 
-        if (!empty($input['password'])) {
-            $input['password'] = Hash::make($input['password']);
-        } else {
-            unset($input['password']);
+        $input = array_filter($input, function ($value) {
+            return $value !== null && $value !== '';
+        });
+
+        $input['user_type'] = 'driver';
+        $input['display_name'] = trim(($request->first_name ?? '') . ' ' . ($request->last_name ?? ''));
+        $input['is_available'] = 1;
+
+        if (!empty($request->password)) {
+            $input['password'] = Hash::make($request->password);
         }
 
         // The route is authenticated, so the account being completed is the one
@@ -487,6 +495,19 @@ class UserController extends Controller
                 'error_description_key' => 'Unauthenticated',
                 'error_description' => 'Unauthenticated.',
             ], 401);
+        }
+
+        // A rider completing driver registration starts pending until the
+        // panel approves them, which is what this endpoint did before. An
+        // existing driver re-sending the form keeps the status they have.
+        if ($user->user_type !== 'driver') {
+            $input['status'] = 'pending';
+        }
+
+        // A username is set once, when the account has none. Overwriting an
+        // existing one would rename an account that may already be in use.
+        if (empty($user->username)) {
+            $input['username'] = $request->username ?? ($request->email ?? $request->contact_number);
         }
 
         $user->update($input);
@@ -920,17 +941,27 @@ class UserController extends Controller
 
             $password = !empty($input['accessToken']) ? $input['accessToken'] : $input['email'];
 
-            $input['display_name'] = $input['first_name']." ".$input['last_name'];
-            $input['password'] = Hash::make($password);
-            $input['user_type'] = isset($input['user_type']) ? $input['user_type'] : 'rider';
-            $user = User::create($input);
+            // A social sign-up creates a rider and nothing else. The request
+            // used to be written straight into the users table, so it could
+            // choose its own role (admin included), status and verification.
+            $user = User::create([
+                'first_name'     => $request->first_name,
+                'last_name'      => $request->last_name,
+                'email'          => $request->email,
+                'username'       => $request->username,
+                'contact_number' => $request->contact_number,
+                'login_type'     => $request->login_type,
+                'display_name'   => trim(($request->first_name ?? '') . ' ' . ($request->last_name ?? '')),
+                'password'       => Hash::make($password),
+                'user_type'      => 'rider',
+            ]);
             if($user->userWallet == null) {
                 $user->userWallet()->create(['total_amount' => 0 ]);
             }
-            $user->assignRole($input['user_type']);
+            $user->assignRole('rider');
 
             $user_data = User::where('id',$user->id)->first();
-            $message = __('message.save_form',['form' => $input['user_type'] ]);
+            $message = __('message.save_form',['form' => 'rider' ]);
         }
 
         $user_data['api_token'] = $user_data->createToken('auth_token')->plainTextToken;
@@ -968,8 +999,18 @@ class UserController extends Controller
                 'error_description' => 'User id does not match.'
             ], 400);
         }
-        if($request->has('status')) {
-            $user->status = $request->status;
+        // A user may change whether they are online, available and where they
+        // are. Status is not theirs to set freely: the app's online/offline
+        // toggle is the only legitimate writer, so only that pair is accepted,
+        // and only for an account that is already active or inactive. A banned
+        // or pending account cannot lift its own status.
+        if ($request->has('status')) {
+            $requested = $request->status;
+
+            if (in_array($user->status, ['active', 'inactive'], true)
+                && in_array($requested, ['active', 'inactive'], true)) {
+                $user->status = $requested;
+            }
         }
         if($request->has('is_online')) {
             $user->is_online = $request->is_online;

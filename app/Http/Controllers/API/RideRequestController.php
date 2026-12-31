@@ -371,6 +371,11 @@ class RideRequestController extends Controller
             ], 400);
         }
 
+        // Only the rider on the ride or the driver driving it may complete it.
+        if (!$this->canAccessRide($ride_request)) {
+            return $this->rideNotAuthorizedResponse();
+        }
+
         if( $ride_request->status == 'completed' ) {
             
             //return json_message_response( __('message.ride.completed'));

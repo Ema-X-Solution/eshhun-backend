@@ -404,5 +404,6 @@
     'ride_already_started' => 'الرحلة بدأت بالفعل، فلازم تتكمل.',
     'ride_already_canceled' => 'هذه الرحلة ملغية بالفعل.',
     'ride_cannot_cancel_now' => 'لم يعد ممكن إلغاء هذه الرحلة.',
+    'ride_already_taken' => 'سائق تاني سبق وقبل الرحلة دي.',
 
 );

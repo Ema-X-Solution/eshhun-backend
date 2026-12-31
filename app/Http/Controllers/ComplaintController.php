@@ -128,6 +128,23 @@ class ComplaintController extends Controller
     public function update(ComplaintRequest $request, $id)
     {
         $complaint = Complaint::findOrFail($id);
+
+        // Only the two people on the complaint, or an admin, may change it.
+        if (!$this->canTouchComplaint($complaint)) {
+            if (request()->is('api/*')) {
+                return response()->json([
+                    'is_succeeded' => false,
+                    'response_data' => [
+                        'message' => __('message.action_is_unauthorized'),
+                    ],
+                    'error_description_key' => 'FORBIDDEN',
+                    'error_description' => __('message.action_is_unauthorized'),
+                ], 403);
+            }
+
+            abort(403, __('message.action_is_unauthorized'));
+        }
+
         $data = $request->all();
         $riderequest = RideRequest::find($request->ride_request_id);
         if( $riderequest == null) {
@@ -196,5 +213,24 @@ class ComplaintController extends Controller
         }
 
         return redirect()->back()->with($status,$message);
+    }
+
+    /**
+     * The complaint belongs to the rider and the driver on that ride.
+     */
+    protected function canTouchComplaint($complaint)
+    {
+        $user = auth()->user();
+
+        if ($user == null) {
+            return false;
+        }
+
+        if (method_exists($user, 'hasRole') && $user->hasRole('admin')) {
+            return true;
+        }
+
+        return (int) $complaint->rider_id === (int) $user->id
+            || (int) $complaint->driver_id === (int) $user->id;
     }
 }

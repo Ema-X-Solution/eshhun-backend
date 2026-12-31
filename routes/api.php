@@ -97,7 +97,8 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
     Route::post('complete-riderequest', [ API\RideRequestController::class, 'completeRideRequest' ] );
 
     Route::get('wallet-detail', [ API\WalletController::class, 'getWallatDetail'] );
-    Route::post('save-wallet', [ API\WalletController::class, 'saveWallet'] );
+    // save-wallet is gone from the app API: it could add balance from a
+    // request. Wallet balances move through payments, refunds and withdrawals.
     Route::get('wallet-list', [ API\WalletController::class, 'getList'] );
     Route::post('notification-list', [ API\NotificationController::class, 'getList'] );
 

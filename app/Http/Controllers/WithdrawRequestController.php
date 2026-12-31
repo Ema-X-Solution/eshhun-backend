@@ -115,8 +115,46 @@ class WithdrawRequestController extends Controller
 
     public function updateStatus(Request $request)
     {
-        $withdrawrequest = WithdrawRequest::find($request->id);
-        
+        // Approving or rejecting a withdrawal is an admin action. The route is
+        // open to any signed-in user, so the check has to live here.
+        $actor = auth()->user();
+
+        if ($actor == null || !method_exists($actor, 'hasRole') || !$actor->hasRole('admin')) {
+            if (request()->is('api/*')) {
+                return response()->json([
+                    'is_succeeded' => false,
+                    'response_data' => [
+                        'message' => __('message.action_is_unauthorized'),
+                    ],
+                    'error_description_key' => 'FORBIDDEN',
+                    'error_description' => __('message.action_is_unauthorized'),
+                ], 403);
+            }
+
+            abort(403, __('message.action_is_unauthorized'));
+        }
+
+        // The API route carries the id in the path; the panel posts it in the
+        // body. Take the path id when there is one.
+        $withdraw_id = $request->route('id') ?? $request->id;
+
+        $withdrawrequest = WithdrawRequest::find($withdraw_id);
+
+        if ($withdrawrequest == null) {
+            if (request()->is('api/*')) {
+                return response()->json([
+                    'is_succeeded' => false,
+                    'response_data' => [
+                        'message' => __('message.not_found_entry', ['name' => __('message.withdrawrequest')]),
+                    ],
+                    'error_description_key' => 'Not found',
+                    'error_description' => 'Withdraw request not found',
+                ], 400);
+            }
+
+            return redirect()->back()->withErrors(__('message.not_found_entry', ['name' => __('message.withdrawrequest')]));
+        }
+
         $data = $request->all();
         
         $data['user_id'] = $withdrawrequest->user_id;

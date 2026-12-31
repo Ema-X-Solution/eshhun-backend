@@ -213,6 +213,20 @@ class RideRequestController extends Controller
             ], 400);
         }
 
+        // A ride can only be taken while it is still open and nobody is on it.
+        // Without this a second driver could take a ride already assigned, and
+        // the first driver's accept would be silently replaced.
+        if (!in_array($riderequest->status, ['pending', 'new_ride_requested', 'schedule'], true) || !empty($riderequest->driver_id)) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => [
+                    'message' => __('message.ride_already_taken'),
+                ],
+                'error_description_key' => 'RIDE_ALREADY_TAKEN',
+                'error_description' => __('message.ride_already_taken'),
+            ], 400);
+        }
+
         if( request()->has('is_accept') && request('is_accept') == 1 ) {
             $actor = auth()->user();
             $isAdmin = $actor && method_exists($actor, 'hasRole') && $actor->hasRole('admin');
