@@ -95,6 +95,13 @@ trait RideRequestTrait {
         }
         $ride_request->save();
 
+        // The driver is free for the next ride. Nothing used to give them
+        // back after a cancel, so a cancelled ride could leave a driver stuck
+        // unavailable.
+        if (!empty($ride_request->driver_id)) {
+            User::where('id', $ride_request->driver_id)->update(['is_available' => 1]);
+        }
+
         saveRideHistory([
             'history_type'    => 'canceled',
             'ride_request_id' => $ride_request->id,
