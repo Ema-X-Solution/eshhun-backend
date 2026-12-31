@@ -188,6 +188,20 @@ class PaymentController extends Controller
             ], 403);
         }
     
+        // A ride that is already paid has nothing left to start. Without this
+        // the row was rewritten in place: a settled cash payment went back to
+        // pending and its type flipped to wallet just because the rider opened
+        // the card screen.
+        $existing_payment = Payment::where('ride_request_id', $rideRequestId)->first();
+        if ($existing_payment && $existing_payment->payment_status === 'paid') {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => null,
+                'error_description_key' => 'ride_already_paid',
+                'error_description' => __('message.ride_already_paid')
+            ], 400);
+        }
+
         // Generate TID and Order ID
         $tid = now()->timestamp . rand(1000, 9999);
         $order_id = uniqid();
@@ -258,7 +272,9 @@ class PaymentController extends Controller
             'total_amount' => $totalAmount,
             'admin_commission' => $adminCommission,
             'driver_fee' => $driverFee,
-            'payment_type' => 'wallet',
+            // How the ride is being paid, not a hardcoded 'wallet'. The app
+            // books a card ride as 'card', and the row used to say wallet.
+            'payment_type' => $rideRequest->payment_type ?: 'card',
             'payment_status' => 'pending',
             'txn_id' => $tid,
             'transaction_detail' => json_encode($params),

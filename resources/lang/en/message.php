@@ -409,6 +409,7 @@
     'ride_already_finished' => 'This ride is already finished and cannot be changed.',
     'ride_status_invalid' => 'That ride status is not valid.',
     'driver_only' => 'Only a driver can list available rides.',
+    'ride_already_paid' => 'This ride is already paid.',
 
 );
 

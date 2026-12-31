@@ -45,9 +45,14 @@ trait PaymentTrait {
             }
         }
         
+        // 'card' is what the app books and what the gateway charges; 'wallet'
+        // is the older label for the same thing. Both are collected by the
+        // platform and paid out into the driver's wallet.
+        $collected_by_platform = in_array($payment->payment_type, ['wallet', 'card'], true);
+
         if( $payment->payment_type == 'cash') {
             $payment->received_by = 'driver';
-        } elseif ($payment->payment_type == 'wallet') {
+        } elseif ($collected_by_platform) {
             $payment->received_by = 'wallet';
         } else {
             $payment->received_by = 'admin';
@@ -68,7 +73,7 @@ trait PaymentTrait {
         $currency = strtolower($currency_data['code']);
         try {
             DB::beginTransaction();
-            if( $payment->payment_type == 'wallet' )
+            if( $collected_by_platform )
             {
                 $driver_wallet = Wallet::firstOrCreate(
                     [ 'user_id' => $ride_request->driver_id ]
