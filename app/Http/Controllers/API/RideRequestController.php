@@ -436,6 +436,11 @@ class RideRequestController extends Controller
         $ridefee['per_minute_drive'] = $service->per_minute_drive;
         $ridefee['per_minute_waiting'] = $service->per_minute_wait;
 
+        // What the rider is actually charged. The app sends total_amount and
+        // never sends subtotal, so reading subtotal here left the payment row
+        // at zero for every app ride.
+        $charged_amount = $ride_request->total_amount ?? $ride_request->subtotal ?? 0;
+
         // Fare drift check (log only): the stored and charged amount is left untouched.
         $this->logFareDrift(
             $service,
@@ -444,7 +449,7 @@ class RideRequestController extends Controller
             $waiting_time,
             $extra_charges_amount,
             $coupon,
-            $ride_request->subtotal,
+            $charged_amount,
             ['stage' => 'complete', 'ride_request_id' => $ride_request->id, 'rider_id' => $ride_request->rider_id]
         );
         if( $ride_request->is_ride_for_other == 1 ) {
@@ -458,7 +463,7 @@ class RideRequestController extends Controller
             'payment_type'      => $ride_request->payment_type ?? 'cash',
             'datetime'          => date('Y-m-d H:i:s'),
             'payment_status'    => 'pending',
-            'total_amount'      => $ride_request->subtotal, 
+            'total_amount'      => $charged_amount,
         ];
 
         Payment::create($payment_data);
