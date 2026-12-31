@@ -336,16 +336,22 @@ class RideRequestController extends Controller
                     ->all();
                     
                 $FcmToken = array_merge($deviceTokens);
-                if (!empty($FcmToken)) {
-                    $result = FCMService::pushNotificationsToTokens(
-                        $FcmToken,
-                        'Ride Request Accepted',
-                        'Your ride request is accepted by driver',
-                        [
-                            'ride_request_id' => $result->id,
-                        ]
-                    );
-                }
+                $accepted_ride_id = $riderequest->id;
+
+                // One HTTP call per device, and the driver is waiting for the
+                // accept. Answer first, push once the response is on its way.
+                app()->terminating(function () use ($FcmToken, $accepted_ride_id) {
+                    if (!empty($FcmToken)) {
+                        FCMService::pushNotificationsToTokens(
+                            $FcmToken,
+                            'Ride Request Accepted',
+                            'Your ride request is accepted by driver',
+                            [
+                                'ride_request_id' => $accepted_ride_id,
+                            ]
+                        );
+                    }
+                });
                 
          
                 
@@ -358,16 +364,19 @@ class RideRequestController extends Controller
                     ->pluck('user_fcm_tokens.token')
                     ->all();
           
-            if (!empty($otherDriverTokens)) {
-                FCMService::pushNotificationsToTokens(
-                    $otherDriverTokens,
-                    'Ride Request Taken',
-                    'This ride request has already been accepted by another driver',
-                    [
-                        'ride_request_id' => $riderequest->id,
-                    ]
-                );
-            }
+            $taken_ride_id = $riderequest->id;
+            app()->terminating(function () use ($otherDriverTokens, $taken_ride_id) {
+                if (!empty($otherDriverTokens)) {
+                    FCMService::pushNotificationsToTokens(
+                        $otherDriverTokens,
+                        'Ride Request Taken',
+                        'This ride request has already been accepted by another driver',
+                        [
+                            'ride_request_id' => $taken_ride_id,
+                        ]
+                    );
+                }
+            });
             
             //return json_custom_response($response);
             return response()->json([

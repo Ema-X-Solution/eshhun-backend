@@ -495,19 +495,22 @@ class RideRequestController extends Controller
 
                     
                 $FcmToken = array_merge($deviceTokens);
-                
-                if (!empty($FcmToken)) {
-                 
-                    $result = FCMService::pushNotificationsToTokens(
-                        $FcmToken,
-                        'Ride Completed',
-                        'Your ride is completed by driver',
-                        [
-                            'ride_request_id' => $ride_request->id,
-                        ]
-                    );
-                    
-                }
+                $completed_ride_id = $ride_request->id;
+
+                // The driver is waiting for the completion to come back; the
+                // push can go after the response.
+                app()->terminating(function () use ($FcmToken, $completed_ride_id) {
+                    if (!empty($FcmToken)) {
+                        FCMService::pushNotificationsToTokens(
+                            $FcmToken,
+                            'Ride Completed',
+                            'Your ride is completed by driver',
+                            [
+                                'ride_request_id' => $completed_ride_id,
+                            ]
+                        );
+                    }
+                });
             
         // update driver is_available
         $ride_request->driver->update(['is_available' => 1]);
@@ -891,16 +894,21 @@ class RideRequestController extends Controller
                 ->pluck('token')
                 ->toArray();
 
-            if (!empty($deviceTokens)) {
-                FCMService::pushNotificationsToTokens(
-                    $deviceTokens,
-                    'Ride canceled',
-                    __('message.ride.' . ($is_rider ? 'rider_canceled' : 'driver_canceled')),
-                    [
-                        'ride_request_id' => $ride->id,
-                    ]
-                );
-            }
+            $cancelled_ride_id = $ride->id;
+            $cancel_message = __('message.ride.' . ($is_rider ? 'rider_canceled' : 'driver_canceled'));
+
+            app()->terminating(function () use ($deviceTokens, $cancelled_ride_id, $cancel_message) {
+                if (!empty($deviceTokens)) {
+                    FCMService::pushNotificationsToTokens(
+                        $deviceTokens,
+                        'Ride canceled',
+                        $cancel_message,
+                        [
+                            'ride_request_id' => $cancelled_ride_id,
+                        ]
+                    );
+                }
+            });
         }
 
         return response()->json([

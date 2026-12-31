@@ -109,7 +109,11 @@ class FCMService
     
             $client = new Client([
                 'handler' => $stack,
-                'auth' => 'google_auth'
+                'auth' => 'google_auth',
+                // One HTTP call per device with no ceiling used to hang a
+                // request for as long as the network felt like it.
+                'timeout' => 8,
+                'connect_timeout' => 5,
             ]);
     
             foreach ($tokens as $token) {
