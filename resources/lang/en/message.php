@@ -404,6 +404,7 @@
         'arriving' => 'Your ride is arriving.',
         'canceled' => 'Your ride has been canceled.', 
         'completed' => 'Your ride has been completed.',
+        'no_driver_found' => 'We could not find a driver for your ride. Please try again.',
     ],
     'ride_not_authorized' => 'This ride does not belong to your account.',
     'ride_already_finished' => 'This ride is already finished and cannot be changed.',
@@ -413,6 +414,7 @@
     'ride_already_started' => 'The trip has already started, so it has to be completed.',
     'ride_already_canceled' => 'This ride is already canceled.',
     'ride_cannot_cancel_now' => 'This ride can no longer be canceled.',
+    'ride_not_started' => 'The trip has not started yet, so it cannot be completed.',
     'fare_mismatch' => 'The fare for this ride does not match the server estimate. Please refresh the price and try again.',
     'ride_already_taken' => 'Another driver already took this ride.',
 

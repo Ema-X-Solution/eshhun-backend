@@ -185,9 +185,17 @@ class RideRequestController extends Controller
         }
 
         $rides = RideRequest::query()
-            ->whereIn('status', ['pending', 'new_ride_requested'])
+            // Waiting rides, plus scheduled ones close to their time, so a
+            // scheduled ride is visible to drivers instead of being push-only.
+            ->where(function ($q) {
+                $q->where(function ($q2) {
+                    $q2->whereIn('status', ['pending', 'new_ride_requested'])->where('is_schedule', 0);
+                })->orWhere(function ($q2) {
+                    $q2->where('status', 'schedule')
+                       ->where('datetime', '<=', now()->addMinutes(15)->format('Y-m-d H:i:s'));
+                });
+            })
             ->whereNull('driver_id')
-            ->where('is_schedule', 0)
             ->where('service_id', $current_user->service_id)
             ->orderBy('created_at', 'desc')
             ->limit(200)
@@ -374,6 +382,19 @@ class RideRequestController extends Controller
         // Only the rider on the ride or the driver driving it may complete it.
         if (!$this->canAccessRide($ride_request)) {
             return $this->rideNotAuthorizedResponse();
+        }
+
+        // A ride has to have started before it can be completed. Without this a
+        // driver could take a ride and close it straight away.
+        if (!in_array($ride_request->status, ['started', 'in_progress', 'end_ride'], true)) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => [
+                    'message' => __('message.ride_not_started'),
+                ],
+                'error_description_key' => 'RIDE_NOT_STARTED',
+                'error_description' => __('message.ride_not_started'),
+            ], 400);
         }
 
         if( $ride_request->status == 'completed' ) {

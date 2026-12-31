@@ -54,45 +54,25 @@ class Kernel extends ConsoleKernel
 
         foreach ($rideRequests as $result) {
 
-            // 1. Get driver FCM tokens
-            $deviceTokens = DB::table('users')
-                ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
-                ->where('users.user_type', 'driver')
-                ->where('users.service_id', $result->service_id)
-                ->whereNotNull('user_fcm_tokens.token')
-                ->pluck('user_fcm_tokens.token')
-                ->all();
-
-            $title = 'New Ride Request';
-            $body = 'A new ride request is available. Respond now to accept the ride.';
-
-            if (!empty($deviceTokens)) {
-
-                $fcmresult = FCMService::pushNotificationsToTokens(
-                    $deviceTokens,
-                    $title,
-                    $body,
-                    [
-                        'ride_request_id' => $result->id,
-                    ]
-                );
-
-                // Log::info('FCM sent to drivers, shedule', [
-                //     'ride_request_id' => $result->id,
-                //     'tokens' => $deviceTokens,
-                //     'fcm_result' => $fcmresult
-                // ]);
-                
-                Log::info('FCM sent to drivers, schedule: ' . now());
-                
-            }
             
              DB::table('ride_requests')
             ->where('id', $result->id)
             ->update([
                 'status' => 'pending',
+                // It is a normal ride now: the finder and the drivers'
+                // available list both skip scheduled rides, so leaving this
+                // set kept a due ride out of both.
+                'is_schedule' => 0,
                 'updated_at' => now()
             ]);
+
+            $due_ride = \App\Models\RideRequest::find($result->id);
+
+            if ($due_ride) {
+                // The drivers hear about it from the queued listener, the same
+                // way they hear about any new ride.
+                \App\Events\RideStatusChanged::dispatch($due_ride, 'created');
+            }
 
 
         }

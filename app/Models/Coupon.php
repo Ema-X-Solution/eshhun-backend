@@ -62,6 +62,11 @@ class Coupon extends Model
         $end_date = Carbon::parse($coupon_data->end_date);
 
         $today = Carbon::now();
+
+        // A coupon switched off in the panel is not valid, whatever its dates.
+        if ((int) $coupon_data->status !== 1) {
+            return 400;
+        }
         
         if( $today->format('Y-m-d') > $end_date->format('Y-m-d') )
         {
@@ -85,7 +90,10 @@ class Coupon extends Model
                 break;
             case 'service_wise':
                 if(isset($coupon_data->service_ids)) {
-                    return !in_array($service_id, $coupon_data->service_ids) ? 200 : 400 ;
+                    // The condition was inverted: a coupon limited to these
+                    // services rejected exactly them and accepted everything
+                    // else.
+                    return in_array($service_id, $coupon_data->service_ids) ? 200 : 400 ;
                 }
                 break;
             default:

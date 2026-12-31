@@ -83,6 +83,14 @@ class SendRideStatusNotifications implements ShouldQueue
                 case 'canceled':
                     $this->rideCanceled($event);
                     break;
+                case 'no_drivers_available':
+                    $this->pushToUser(
+                        $ride->rider_id,
+                        'No driver found',
+                        __('message.ride.no_driver_found'),
+                        $ride->id
+                    );
+                    break;
                 default:
                     Log::info('ride notification: unknown change, nothing sent', [
                         'ride_request_id' => $ride->id,

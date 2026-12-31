@@ -30,6 +30,12 @@ class RideRequestResource extends JsonResource
             'driver_id'         => $this->driver_id,
             'driver_name'       => optional($this->driver)->display_name,
             'rider_name'        => optional($this->rider)->display_name,
+            // Who is actually travelling. When the ride was booked for someone
+            // else the driver needs that person's name, not the account
+            // holder's, and other_rider_data is where the panel put it.
+            'passenger_name'    => $this->passengerName(),
+            'service_name'      => optional($this->service)->name,
+            'sub_service_name'  => $this->subServiceName(),
             'driver_email'       => optional($this->driver)->email,
             'rider_email'        => optional($this->rider)->email,
             'driver_contact_number' => optional($this->driver)->contact_number,
@@ -80,5 +86,42 @@ class RideRequestResource extends JsonResource
             'is_ride_for_other' => $this->is_ride_for_other,
             'other_rider_data'  => $this->other_rider_data ?? null,
         ];
+    }
+
+    /**
+     * The passenger's name for the driver.
+     *
+     * A ride booked for someone else carries that person's details in
+     * other_rider_data, an array of lines written by the panel. The first
+     * non-empty line is the name; without one the account holder is the
+     * passenger.
+     */
+    public function passengerName()
+    {
+        if ((int) $this->is_ride_for_other === 1) {
+            $data = $this->other_rider_data;
+
+            if (is_array($data)) {
+                foreach ($data as $line) {
+                    if (is_string($line) && trim($line) !== '') {
+                        return trim($line);
+                    }
+                }
+            }
+        }
+
+        return optional($this->rider)->display_name;
+    }
+
+    /**
+     * The sub-service name, when the ride was booked on one.
+     */
+    public function subServiceName()
+    {
+        if (empty($this->sub_service_id)) {
+            return null;
+        }
+
+        return optional(\App\Models\Service::find($this->sub_service_id))->name;
     }
 }

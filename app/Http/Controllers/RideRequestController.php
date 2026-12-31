@@ -64,7 +64,9 @@ class RideRequestController extends Controller
         
     
         // Check if the rider has registred a riderequest already
-        $rider_exists_riderequest = RideRequest::whereNotIn('status', ['canceled', 'completed'])->where('rider_id', auth()->user()->id)->where('is_schedule', 0)->exists();
+        // A ride that ended, or that found no driver, no longer holds the rider
+        // back from ordering again.
+        $rider_exists_riderequest = RideRequest::whereNotIn('status', ['canceled', 'completed', 'no_drivers_available'])->where('rider_id', auth()->user()->id)->where('is_schedule', 0)->exists();
         
         if($rider_exists_riderequest) {
             //return json_message_response(__('message.rider_already_in_riderequest'), 400);
