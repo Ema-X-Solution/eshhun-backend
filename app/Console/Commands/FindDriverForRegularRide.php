@@ -67,7 +67,10 @@ class FindDriverForRegularRide extends Command
             $latitude = $ride_request->start_latitude;
             $longitude = $ride_request->start_longitude;
 
+            // A rider can be online and available too; only a driver may be
+            // handed a ride.
             $driver = User::selectRaw("id, user_type, player_id, latitude, longitude, ( $unit_value * acos( cos( radians($latitude) ) * cos( radians( latitude ) ) * cos( radians( longitude ) - radians($longitude) ) + sin( radians($latitude) ) * sin( radians( latitude ) ) ) ) AS distance")
+                        ->where('user_type', 'driver')
                         ->where('status', 'active')->where('is_online',1)->where('is_available',1)
                         ->where('service_id', $ride_request->service_id )
                         ->whereNotIn('id', $ride_request->cancelled_driver_ids)
