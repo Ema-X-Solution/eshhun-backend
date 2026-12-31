@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Events\RideStatusChanged;
 use App\Models\RideRequest;
 use App\Models\RideRequestRating;
 use App\Models\Coupon;
@@ -20,7 +21,6 @@ use Kreait\Firebase\Factory;
 use Kreait\Firebase\Messaging\CloudMessage;
 use Kreait\Firebase\Exception\MessagingException;
 use Kreait\Firebase\Exception\FirebaseException;
-use App\Services\FCMService;
 use App\Traits\RideRequestTrait;
 use App\Traits\PaymentTrait;
 
@@ -485,34 +485,9 @@ class RideRequestController extends Controller
 
         saveRideHistory($history_data);
         
-         $url = 'https://fcm.googleapis.com/fcm/send';
-                $deviceTokens = DB::table('users')
-                    ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
-                    ->where('user_fcm_tokens.user_id', $ride_request->rider_id)
-                    ->whereNotNull('user_fcm_tokens.token')
-                    ->pluck('user_fcm_tokens.token')
-                    ->all();
-                    
+        // The rider's "ride completed" push goes out from the queue.
+        RideStatusChanged::dispatch($ride_request, 'completed');
 
-                    
-                $FcmToken = array_merge($deviceTokens);
-                $completed_ride_id = $ride_request->id;
-
-                // The driver is waiting for the completion to come back; the
-                // push can go after the response.
-                app()->terminating(function () use ($FcmToken, $completed_ride_id) {
-                    if (!empty($FcmToken)) {
-                        FCMService::pushNotificationsToTokens(
-                            $FcmToken,
-                            'Ride Completed',
-                            'Your ride is completed by driver',
-                            [
-                                'ride_request_id' => $completed_ride_id,
-                            ]
-                        );
-                    }
-                });
-            
         // update driver is_available
         $ride_request->driver->update(['is_available' => 1]);
         //return json_message_response( __('message.ride.completed'));
@@ -901,33 +876,13 @@ class RideRequestController extends Controller
 
         $fee = $this->cancelRideRequest($ride, $role, request('reason'));
 
-        // Tell the other side, and only the other side: the old code pushed to
-        // every driver of the service.
-        $notify_user_id = $is_rider ? $ride->driver_id : $ride->rider_id;
-
-        if (!empty($notify_user_id)) {
-            $deviceTokens = DB::table('user_fcm_tokens')
-                ->where('user_id', $notify_user_id)
-                ->whereNotNull('token')
-                ->pluck('token')
-                ->toArray();
-
-            $cancelled_ride_id = $ride->id;
-            $cancel_message = __('message.ride.' . ($is_rider ? 'rider_canceled' : 'driver_canceled'));
-
-            app()->terminating(function () use ($deviceTokens, $cancelled_ride_id, $cancel_message) {
-                if (!empty($deviceTokens)) {
-                    FCMService::pushNotificationsToTokens(
-                        $deviceTokens,
-                        'Ride canceled',
-                        $cancel_message,
-                        [
-                            'ride_request_id' => $cancelled_ride_id,
-                        ]
-                    );
-                }
-            });
-        }
+        // The other side hears about it from the listener, off the request.
+        // Only the other side: the old code pushed to every driver of the
+        // service.
+        RideStatusChanged::dispatch($ride, 'canceled', [
+            'cancel_by'      => $role,
+            'notify_user_id' => $is_rider ? $ride->driver_id : $ride->rider_id,
+        ]);
 
         return response()->json([
             'is_succeeded' => true,

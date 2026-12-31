@@ -26,6 +26,14 @@ class Kernel extends ConsoleKernel
     {
         // $schedule->command('inspire')->hourly();
         $schedule->command('find_driver:for_regular_ride')->everyMinute();
+
+        // The ride notifications are queued now. The host has no supervisor,
+        // so the worker is started here, on the same one-minute cron that
+        // already runs the driver assignment, and stops itself when the queue
+        // is empty so a slow job cannot pile up behind the next minute.
+        $schedule->command('queue:work --stop-when-empty --max-time=50 --tries=3')
+            ->everyMinute()
+            ->withoutOverlapping();
         
         $schedule->call(function () {
             \Log::info('Cron job is working!');

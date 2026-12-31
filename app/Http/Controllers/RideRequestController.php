@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Events\RideStatusChanged;
 use App\Models\RideRequest;
 use App\DataTables\RideRequestDataTable;
 use App\Http\Requests\RideRequestRequest;
@@ -20,7 +21,6 @@ use Kreait\Firebase\Factory;
 use Kreait\Firebase\Messaging\CloudMessage;
 use Kreait\Firebase\Exception\MessagingException;
 use Kreait\Firebase\Exception\FirebaseException;
-use App\Services\FCMService;
 use Illuminate\Support\Facades\Log;
 
 class RideRequestController extends Controller
@@ -171,46 +171,13 @@ class RideRequestController extends Controller
             $fcmresult = null;
 
             if($request->status == "pending"){
-                
-                $deviceTokens = DB::table('users')
-                    ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
-                    ->where('users.user_type', 'driver')
-                    ->where('users.service_id', $result->service_id)
-                    ->whereNotNull('user_fcm_tokens.token')
-                    ->pluck('user_fcm_tokens.token')
-                    ->all();
-                
-                $title = 'New Ride Request';
-                $body = 'A new ride request is available. Respond now to accept the ride.';
-                
-            //return $deviceTokens;
-                $fcmresult=null;
-                $FcmToken = array_merge($deviceTokens);
-                
-            if ((int) $request->is_schedule === 0) {
-                
-                if (!empty($FcmToken)) {
-                    // After the response, like accept: the ride is written and
-                    // the rider gets their answer before the push provider is
-                    // called, so a slow provider cannot add seconds to booking.
-                    app()->terminating(function () use ($FcmToken, $title, $body, $result) {
-                        FCMService::pushNotificationsToTokens(
-                            $FcmToken,
-                            $title,
-                            $body,
-                            [
-                                'ride_request_id' => $result->id,
-                            ]
-                        );
-                    });
-                }
-                
-                }
-                
-                
-                
+
+                // The push goes out from the queue now: the ride is written,
+                // the rider gets their answer, and only then does a worker
+                // talk to the push provider.
+                RideStatusChanged::dispatch($result, 'created');
             }
-            
+
             Log::info('Ride request :', $data);
         
             //return json_custom_response($response);
@@ -327,57 +294,10 @@ class RideRequestController extends Controller
                 'message' => 'Ride Request Accepted'
             ];
             
-            $url = 'https://fcm.googleapis.com/fcm/send';
-                $deviceTokens = DB::table('users')
-                    ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
-                    ->where('user_fcm_tokens.user_id', $riderequest->rider_id)
-                    ->whereNotNull('user_fcm_tokens.token')
-                    ->pluck('user_fcm_tokens.token')
-                    ->all();
-                    
-                $FcmToken = array_merge($deviceTokens);
-                $accepted_ride_id = $riderequest->id;
+            // The rider's push and the other drivers' "already taken" push
+            // are the listener's job now, off the request.
+            RideStatusChanged::dispatch($riderequest, 'accepted');
 
-                // One HTTP call per device, and the driver is waiting for the
-                // accept. Answer first, push once the response is on its way.
-                app()->terminating(function () use ($FcmToken, $accepted_ride_id) {
-                    if (!empty($FcmToken)) {
-                        FCMService::pushNotificationsToTokens(
-                            $FcmToken,
-                            'Ride Request Accepted',
-                            'Your ride request is accepted by driver',
-                            [
-                                'ride_request_id' => $accepted_ride_id,
-                            ]
-                        );
-                    }
-                });
-                
-         
-                
-             $otherDriverTokens = DB::table('users')
-                    ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
-                    ->where('users.user_type', 'driver')
-                    ->where('users.id', '!=', request('driver_id'))
-                    ->where('users.service_id', $riderequest->service_id)
-                    ->whereNotNull('user_fcm_tokens.token')
-                    ->pluck('user_fcm_tokens.token')
-                    ->all();
-          
-            $taken_ride_id = $riderequest->id;
-            app()->terminating(function () use ($otherDriverTokens, $taken_ride_id) {
-                if (!empty($otherDriverTokens)) {
-                    FCMService::pushNotificationsToTokens(
-                        $otherDriverTokens,
-                        'Ride Request Taken',
-                        'This ride request has already been accepted by another driver',
-                        [
-                            'ride_request_id' => $taken_ride_id,
-                        ]
-                    );
-                }
-            });
-            
             //return json_custom_response($response);
             return response()->json([
             'is_succeeded' => true,
@@ -580,42 +500,9 @@ class RideRequestController extends Controller
 
         if($request->is('api/*')) {
 
-            // Arrived and started are the only transitions this route pushes
-            // for, and the rider is the audience of both. Cancelling is
-            // handled above with its own notification. Any other status used
-            // to fall through to an undefined $deviceTokens.
+            // Arrived and started both tell the rider, from the listener.
             if (in_array($request->status, ['arrived', 'started'], true)) {
-
-                $deviceTokens = DB::table('users')
-                    ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
-                    ->where('users.id', $riderequest->rider_id)
-                    ->whereNotNull('user_fcm_tokens.token')
-                    ->pluck('user_fcm_tokens.token')
-                    ->all();
-
-                if ($request->status == 'started') {
-                    $title = 'Ride Started';
-                    $body = 'Your ride has started. You can track your driver live in the app.';
-                } else {
-                    $title = 'Truck Arrived';
-                    $body = 'The truck has arrived at your location. Please proceed to load your items and confirm with the driver.';
-                }
-
-                if (!empty($deviceTokens)) {
-                    // After the response, like accept: the driver's screen
-                    // moves on immediately and the push provider is called
-                    // once the answer is out.
-                    app()->terminating(function () use ($deviceTokens, $title, $body, $id) {
-                        FCMService::pushNotificationsToTokens(
-                            $deviceTokens,
-                            $title,
-                            $body,
-                            [
-                                'ride_request_id' => $id,
-                            ]
-                        );
-                    });
-                }
+                RideStatusChanged::dispatch($riderequest, $request->status);
             }
 
             //return json_message_response($message);

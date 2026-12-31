@@ -1,0 +1,187 @@
+<?php
+
+namespace App\Listeners;
+
+use App\Events\RideStatusChanged;
+use App\Services\FCMService;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Every push a ride state change sends, in one place, on the queue.
+ *
+ * Before this, each controller sent its own pushes: some inline, which made a
+ * rider or a driver wait on Google's FCM endpoint, some deferred to the end of
+ * the response. Moving them here means one code path to read, one place to
+ * change the wording, and nothing sent inside the request.
+ */
+class SendRideStatusNotifications implements ShouldQueue
+{
+    use InteractsWithQueue;
+
+    /** A push that fails three times is logged and dropped, not retried forever. */
+    public $tries = 3;
+
+    /** Room for a few HTTP calls to FCM. */
+    public $timeout = 60;
+
+    public $backoff = 10;
+
+    public function handle(RideStatusChanged $event)
+    {
+        $ride = $event->ride;
+
+        if ($ride === null) {
+            return;
+        }
+
+        try {
+            switch ($event->change) {
+                case 'created':
+                    $this->newRideRequest($ride);
+                    break;
+                case 'accepted':
+                    $this->rideAccepted($ride);
+                    break;
+                case 'arrived':
+                    $this->pushToUser(
+                        $ride->rider_id,
+                        'Truck Arrived',
+                        'The truck has arrived at your location. Please proceed to load your items and confirm with the driver.',
+                        $ride->id
+                    );
+                    break;
+                case 'started':
+                    $this->pushToUser(
+                        $ride->rider_id,
+                        'Ride Started',
+                        'Your ride has started. You can track your driver live in the app.',
+                        $ride->id
+                    );
+                    break;
+                case 'completed':
+                    $this->pushToUser(
+                        $ride->rider_id,
+                        'Ride Completed',
+                        'Your ride is completed by driver',
+                        $ride->id
+                    );
+                    break;
+                case 'canceled':
+                    $this->rideCanceled($event);
+                    break;
+                default:
+                    Log::info('ride notification: unknown change, nothing sent', [
+                        'ride_request_id' => $ride->id,
+                        'change'          => $event->change,
+                    ]);
+            }
+        } catch (\Throwable $e) {
+            // A notification must never take the ride down with it.
+            Log::error('ride notification failed', [
+                'ride_request_id' => $ride->id,
+                'change'          => $event->change,
+                'error'           => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * A rider booked. Every driver on that service is told, as before.
+     */
+    protected function newRideRequest($ride)
+    {
+        $tokens = DB::table('users')
+            ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
+            ->where('users.user_type', 'driver')
+            ->where('users.service_id', $ride->service_id)
+            ->whereNotNull('user_fcm_tokens.token')
+            ->pluck('user_fcm_tokens.token')
+            ->all();
+
+        $this->push($tokens, 'New Ride Request', 'A new ride request is available. Respond now to accept the ride.', $ride->id);
+    }
+
+    /**
+     * A driver took the ride: the rider hears it, and the other drivers on the
+     * service are told it is gone so they stop looking at it.
+     */
+    protected function rideAccepted($ride)
+    {
+        $this->pushToUser(
+            $ride->rider_id,
+            'Ride Request Accepted',
+            'Your ride request is accepted by driver',
+            $ride->id
+        );
+
+        $otherDrivers = DB::table('users')
+            ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
+            ->where('users.user_type', 'driver')
+            ->where('users.id', '!=', $ride->driver_id)
+            ->where('users.service_id', $ride->service_id)
+            ->whereNotNull('user_fcm_tokens.token')
+            ->pluck('user_fcm_tokens.token')
+            ->all();
+
+        $this->push($otherDrivers, 'Ride Request Taken', 'This ride request has already been accepted by another driver', $ride->id);
+    }
+
+    /**
+     * One side cancelled: only the other side is told.
+     */
+    protected function rideCanceled(RideStatusChanged $event)
+    {
+        $ride = $event->ride;
+        $cancelBy = $event->context['cancel_by'] ?? null;
+
+        $notifyUserId = $event->context['notify_user_id'] ?? null;
+
+        if (empty($notifyUserId)) {
+            $notifyUserId = $cancelBy === 'driver' ? $ride->rider_id : $ride->driver_id;
+        }
+
+        if (empty($notifyUserId)) {
+            return;
+        }
+
+        $message = $cancelBy === 'driver'
+            ? __('message.ride.driver_canceled')
+            : __('message.ride.rider_canceled');
+
+        $this->pushToUser($notifyUserId, 'Ride canceled', $message, $ride->id);
+    }
+
+    protected function pushToUser($userId, $title, $body, $rideId)
+    {
+        if (empty($userId)) {
+            return;
+        }
+
+        $tokens = DB::table('user_fcm_tokens')
+            ->where('user_id', $userId)
+            ->whereNotNull('token')
+            ->pluck('token')
+            ->toArray();
+
+        $this->push($tokens, $title, $body, $rideId);
+    }
+
+    protected function push($tokens, $title, $body, $rideId)
+    {
+        if (empty($tokens)) {
+            return;
+        }
+
+        FCMService::pushNotificationsToTokens(
+            array_values($tokens),
+            $title,
+            $body,
+            [
+                'ride_request_id' => $rideId,
+            ]
+        );
+    }
+}
