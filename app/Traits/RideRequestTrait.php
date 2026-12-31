@@ -13,6 +13,54 @@ use Carbon\Carbon;
 
 trait RideRequestTrait {
 
+    /**
+     * Whether the signed-in account may see or change this ride.
+     *
+     * A ride belongs to the rider who booked it and to the driver it was
+     * offered to or taken by. Admins keep their panel access. Everything else
+     * is a stranger, whatever id it asks for.
+     */
+    public function canAccessRide($ride_request, $user = null)
+    {
+        $user = $user ?? auth()->user();
+
+        if ($ride_request == null || $user == null) {
+            return false;
+        }
+
+        if (method_exists($user, 'hasRole') && $user->hasRole('admin')) {
+            return true;
+        }
+
+        if ((int) $ride_request->rider_id === (int) $user->id) {
+            return true;
+        }
+
+        foreach (['driver_id', 'riderequest_in_driver_id'] as $column) {
+            if ($ride_request->{$column} != null && (int) $ride_request->{$column} === (int) $user->id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The answer a stranger gets for someone else's ride. Same envelope as the
+     * rest of the API so the app shows the message instead of crashing.
+     */
+    public function rideNotAuthorizedResponse()
+    {
+        return response()->json([
+            'is_succeeded' => false,
+            'response_data' => [
+                'message' => __('message.ride_not_authorized'),
+            ],
+            'error_description_key' => 'not_authorized',
+            'error_description' => __('message.ride_not_authorized'),
+        ], 403);
+    }
+
     public function acceptDeclinedRideRequest($ride_request,$request_data = null)
     {
         $unit = $ride_request->distance_unit ?? 'km';

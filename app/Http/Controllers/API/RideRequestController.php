@@ -21,9 +21,12 @@ use Kreait\Firebase\Messaging\CloudMessage;
 use Kreait\Firebase\Exception\MessagingException;
 use Kreait\Firebase\Exception\FirebaseException;
 use App\Services\FCMService;
+use App\Traits\RideRequestTrait;
 
 class RideRequestController extends Controller
 {
+    use RideRequestTrait;
+
     public function getList(Request $request)
     {
         // $riderequest = RideRequest::query();
@@ -166,6 +169,12 @@ class RideRequestController extends Controller
             'error_description' => 'Not found ride rquest data'
             ], 400);
         }
+        // A ride is only visible to the rider who booked it and the driver it
+        // was offered to or taken by.
+        if (! $this->canAccessRide($riderequest)) {
+            return $this->rideNotAuthorizedResponse();
+        }
+
         $ride_detail = new RideRequestResource($riderequest);
 
         $ride_history = optional($riderequest)->rideRequestHistory;

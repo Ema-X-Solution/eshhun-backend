@@ -396,6 +396,8 @@
   'per_helper_fee' => 'رسوم لكل مساعد',
     'helper_fee' => 'رسوم المساعد',
     'helper_cost' => 'تكلفة المساعد',
-
+    'ride_not_authorized' => 'هذه الرحلة ليست مرتبطة بحسابك.',
+    'ride_already_finished' => 'هذه الرحلة منتهية ولا يمكن تعديلها.',
+    'ride_status_invalid' => 'حالة الرحلة غير صحيحة.',
 
 );

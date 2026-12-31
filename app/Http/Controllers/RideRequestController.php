@@ -422,6 +422,16 @@ class RideRequestController extends Controller
     {
         $riderequest = RideRequest::findOrFail($id);
 
+        // Only the rider who booked the ride and the driver it was offered to
+        // or taken by may change it.
+        if (! $this->canAccessRide($riderequest)) {
+            if ($request->is('api/*')) {
+                return $this->rideNotAuthorizedResponse();
+            }
+
+            abort(403, __('message.ride_not_authorized'));
+        }
+
         // if( $request->has('otp') ) {
         //     if($riderequest->otp != $request->otp) {
         //         //return json_message_response(__('message.otp_invalid'), 400);
@@ -436,7 +446,44 @@ class RideRequestController extends Controller
         //     }
         // }
         // RideRequest data...
-        $riderequest->fill($request->all())->update();
+        if ($request->is('api/*')) {
+            // A finished ride stays finished, and the app may only change the
+            // fields it owns. Identity, assignment and money columns are not
+            // set through this route, whatever the request carries.
+            if (in_array($riderequest->status, ['completed', 'canceled'], true)) {
+                return response()->json([
+                    'is_succeeded' => false,
+                    'response_data' => [
+                        'message' => __('message.ride_already_finished'),
+                    ],
+                    'error_description_key' => 'ride_already_finished',
+                    'error_description' => __('message.ride_already_finished'),
+                ], 400);
+            }
+
+            if ($request->filled('status') && ! in_array($request->status, [
+                'pending', 'new_ride_requested', 'schedule', 'accepted',
+                'arrived', 'started', 'end_ride', 'completed', 'canceled',
+            ], true)) {
+                return response()->json([
+                    'is_succeeded' => false,
+                    'response_data' => [
+                        'message' => __('message.ride_status_invalid'),
+                    ],
+                    'error_description_key' => 'ride_status_invalid',
+                    'error_description' => __('message.ride_status_invalid'),
+                ], 400);
+            }
+
+            $riderequest->fill($request->only([
+                'status', 'payment_type', 'datetime', 'seat_count',
+                'start_latitude', 'start_longitude', 'start_address',
+                'end_latitude', 'end_longitude', 'end_address',
+                'coupon_code', 'otp', 'is_change_payment_type', 'is_accept',
+            ]))->update();
+        } else {
+            $riderequest->fill($request->all())->update();
+        }
         $message = __('message.update_form',[ 'form' => __('message.riderequest') ] );
         if($riderequest->status == 'new_ride_requested') {
             if($riderequest->riderequest_in_driver_id == null) {
@@ -587,6 +634,16 @@ class RideRequestController extends Controller
             return redirect()->route('riderequest.index')->withErrors($message);
         }
         $riderequest = RideRequest::find($id);
+
+        // Nobody deletes someone else's ride by guessing an id.
+        if ($riderequest != null && ! $this->canAccessRide($riderequest)) {
+            if (request()->is('api/*')) {
+                return $this->rideNotAuthorizedResponse();
+            }
+
+            abort(403, __('message.ride_not_authorized'));
+        }
+
         $status = 'errors';
         $message = __('message.not_found_entry', ['name' => __('message.riderequest')]);
 
