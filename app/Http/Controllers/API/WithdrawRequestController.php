@@ -79,14 +79,12 @@ class WithdrawRequestController extends Controller
         $items = WithdrawRequestResource::collection($withdraw);
     
         // Get wallet data
+        // The balance is the balance. This screen used to show 5% less than
+        // the wallet screen, which made the same money look like two different
+        // numbers and left a driver unable to tell which one was theirs. The
+        // withdrawal fee is taken off the amount being withdrawn, not off the
+        // whole balance.
         $wallet_data = Wallet::where('user_id', auth()->user()->id)->first();
-    
-        // 🔥 Reduce 5% from total_amount (only for response)
-        if ($wallet_data && $wallet_data->total_amount > 0) {
-            $deductionPercent = 5;
-            $deductionAmount = ($wallet_data->total_amount * $deductionPercent) / 100;
-            $wallet_data->total_amount = round($wallet_data->total_amount - $deductionAmount, 4);
-        }
     
         // Response format remains same
         $response = [

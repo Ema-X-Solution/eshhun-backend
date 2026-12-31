@@ -91,6 +91,17 @@ class SendRideStatusNotifications implements ShouldQueue
                         $ride->id
                     );
                     break;
+                case 'driver_offline':
+                    // The driver who took this ride went offline before the
+                    // trip started. The ride is back on the board; the rider
+                    // needs to know why the driver vanished.
+                    $this->pushToUser(
+                        $ride->rider_id,
+                        'Finding another driver',
+                        'Your driver went offline. We are looking for another driver for your ride.',
+                        $ride->id
+                    );
+                    break;
                 default:
                     Log::info('ride notification: unknown change, nothing sent', [
                         'ride_request_id' => $ride->id,
@@ -108,19 +119,49 @@ class SendRideStatusNotifications implements ShouldQueue
     }
 
     /**
-     * A rider booked. Every driver on that service is told, as before.
+     * A rider booked. Only the drivers who could actually take this ride are
+     * told: the ones online and free, on this service, inside the same radius
+     * the finder uses. Before this, every driver on the service got a push for
+     * every ride, including drivers two cities away.
      */
     protected function newRideRequest($ride)
     {
+        $latitude = (float) $ride->start_latitude;
+        $longitude = (float) $ride->start_longitude;
+
+        $unit_value = convertUnitvalue($ride->distance_unit);
+        $radius = DB::table('settings')
+            ->where('type', 'DISTANCE')
+            ->where('key', 'DISTANCE_RADIUS')
+            ->value('value');
+        $radius = $radius ?: 50;
+
         $tokens = DB::table('users')
             ->join('user_fcm_tokens', 'users.id', '=', 'user_fcm_tokens.user_id')
             ->where('users.user_type', 'driver')
+            ->where('users.status', 'active')
+            ->where('users.is_online', 1)
+            ->where('users.is_available', 1)
             ->where('users.service_id', $ride->service_id)
             ->whereNotNull('user_fcm_tokens.token')
+            ->when($latitude && $longitude, function ($query) use ($latitude, $longitude, $unit_value, $radius) {
+                // The same haversine the finder ranks drivers by, so a push
+                // never reaches a driver the finder would not offer it to.
+                $query->whereNotNull('users.latitude')
+                    ->whereNotNull('users.longitude')
+                    ->whereRaw("( $unit_value * acos( cos( radians($latitude) ) * cos( radians( users.latitude ) ) * cos( radians( users.longitude ) - radians($longitude) ) + sin( radians($latitude) ) * sin( radians( users.latitude ) ) ) ) <= ?", [$radius]);
+            })
             ->pluck('user_fcm_tokens.token')
             ->all();
 
-        $this->push($tokens, 'New Ride Request', 'A new ride request is available. Respond now to accept the ride.', $ride->id);
+        $body = 'A new ride request is available. Respond now to accept the ride.';
+
+        $helperCount = (int) ($ride->helper_count ?? 0);
+        if ($helperCount > 0) {
+            $body .= ' Helpers needed: ' . $helperCount . '.';
+        }
+
+        $this->push($tokens, 'New Ride Request', $body, $ride->id);
     }
 
     /**

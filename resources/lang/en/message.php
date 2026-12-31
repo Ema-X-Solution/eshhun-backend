@@ -415,6 +415,8 @@
     'ride_already_canceled' => 'This ride is already canceled.',
     'ride_cannot_cancel_now' => 'This ride can no longer be canceled.',
     'ride_not_started' => 'The trip has not started yet, so it cannot be completed.',
+    'driver_offline_released' => 'The driver went offline before the trip started. The ride was offered to other drivers.',
+    'estimate_unavailable' => 'We could not price this trip right now. Please try again.',
     'fare_mismatch' => 'The fare for this ride does not match the server estimate. Please refresh the price and try again.',
     'ride_already_taken' => 'Another driver already took this ride.',
 

@@ -180,9 +180,22 @@ class WithdrawRequestController extends Controller
                     DB::beginTransaction();
                     $withdrawrequest->fill($data)->update();
 
+                    // The fee comes off the amount being withdrawn, not off
+                    // the whole balance: the driver asked for this amount, and
+                    // the wallet keeps the rest untouched. Before this the fee
+                    // was only shown on the withdraw screen and never actually
+                    // charged, so the two screens disagreed about the balance.
+                    $fee_percent = (float) (SettingData('wallet', 'withdraw_fee_percentage') ?? 5);
+                    if ($fee_percent < 0) {
+                        $fee_percent = 0;
+                    }
+                    $withdraw_amount = (float) $withdrawrequest->amount;
+                    $withdraw_fee = round($withdraw_amount * $fee_percent / 100, 3);
+                    $withdraw_payout = round($withdraw_amount - $withdraw_fee, 3);
+
                     $wallet->user_id           = $withdrawrequest->user_id;
-                    $wallet->total_amount      = $wallet->total_amount - $withdrawrequest->amount;
-                    $wallet->total_withdrawn   = $wallet->total_withdrawn + $withdrawrequest->amount;
+                    $wallet->total_amount      = $wallet->total_amount - $withdraw_amount;
+                    $wallet->total_withdrawn   = $wallet->total_withdrawn + $withdraw_payout;
                     $wallet->currency          = $withdrawrequest->currency;
                     
                     $wallet->save();
@@ -191,10 +204,16 @@ class WithdrawRequestController extends Controller
                         'user_id'           => $withdrawrequest->user_id,
                         'type'              => 'debit',
                         'transaction_type'  => 'withdraw',
-                        'amount'            => $withdrawrequest->amount,
+                        'amount'            => $withdraw_amount,
                         'balance'           => $wallet->total_amount,
                         'currency'          => $withdrawrequest->currency,
                         'datetime'          => date('Y-m-d H:i:s'),
+                        'data'              => [
+                            'withdraw_request_id' => $withdrawrequest->id,
+                            'fee_percent'         => $fee_percent,
+                            'fee'                 => $withdraw_fee,
+                            'paid_out'            => $withdraw_payout,
+                        ],
                     ];
         
                     WalletHistory::create($wallet_history_data);

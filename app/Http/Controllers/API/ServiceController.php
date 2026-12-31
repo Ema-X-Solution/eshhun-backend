@@ -268,7 +268,23 @@ class ServiceController extends Controller
         
         // Distance calculations
         $dropoff_distance_in_meters = distance_value_from_distance_matrix($place_details);
-        $distance_in_unit = $dropoff_distance_in_meters ? $dropoff_distance_in_meters / 1000 : 0;
+
+        // The map lookup failed: no distance, so every fare below would be
+        // built on zero kilometres and the rider would be shown a price for a
+        // trip nobody measured. Say so instead, so the app can ask them to try
+        // again rather than book a fare the server will refuse.
+        if ($dropoff_distance_in_meters === null || (float) $dropoff_distance_in_meters <= 0) {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => [
+                    'message' => __('message.estimate_unavailable'),
+                ],
+                'error_description_key' => 'ESTIMATE_UNAVAILABLE',
+                'error_description' => __('message.estimate_unavailable'),
+            ], 400);
+        }
+
+        $distance_in_unit = $dropoff_distance_in_meters / 1000;
         
         $dropoff_time_in_seconds = duration_value_from_distance_matrix($place_details);
     

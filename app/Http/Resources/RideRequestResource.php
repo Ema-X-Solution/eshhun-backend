@@ -55,6 +55,10 @@ class RideRequestResource extends JsonResource
             'distance'          => $this->distance,
             'duration'          => $this->duration,
             'seat_count'        => $this->seat_count,
+            // How many helpers the rider asked for: the driver has to know
+            // before accepting, not after arriving.
+            'helper_count'      => (int) ($this->helper_count ?? 0),
+            'total_helper_fee'  => (float) ($this->total_helper_fee ?? 0),
             'reason'            => $this->reason,
             'status'            => $this->status,
             'tips'              => $this->tips,

@@ -45,6 +45,12 @@ class FindDriverForRegularRide extends Command
         // their created_at.
         $scheduleLeadMinutes = 15;
 
+        // A driver who took a ride and then went offline is not coming. Left
+        // alone, the rider waits on a phone that has stopped answering: the
+        // ride stays 'accepted' forever and no other driver is ever offered
+        // it. Put it back on the board instead.
+        $this->releaseOfflineDrivers($now);
+
         $regular = RideRequest::where('is_schedule', 0)
             ->whereIn('status', ['pending', 'new_ride_requested'])
             ->where('created_at', '<=', $now->format('Y-m-d H:i:s'))
@@ -143,5 +149,63 @@ class FindDriverForRegularRide extends Command
         }
 
         return 0;
+    }
+
+    /**
+     * Free the rides whose driver has gone offline before the trip started.
+     *
+     * Only 'accepted' is swept. Once the trip has started the rider is in the
+     * truck, and that is a different problem from a driver who never arrived.
+     */
+    protected function releaseOfflineDrivers(Carbon $now)
+    {
+        $accepted = RideRequest::where('status', 'accepted')
+            ->where('is_schedule', 0)
+            ->whereNotNull('driver_id')
+            ->get();
+
+        foreach ($accepted as $ride_request) {
+            $driver = User::find($ride_request->driver_id);
+
+            $driver_is_gone = $driver == null
+                || (int) $driver->is_online !== 1
+                || $driver->status !== 'active';
+
+            if (!$driver_is_gone) {
+                continue;
+            }
+
+            $released_driver_id = $ride_request->driver_id;
+
+            // The driver who dropped the ride is not offered it again.
+            $cancelled_driver_ids = $ride_request->cancelled_driver_ids ?? [];
+            if (!is_array($cancelled_driver_ids)) {
+                $cancelled_driver_ids = [];
+            }
+            if (!in_array($released_driver_id, $cancelled_driver_ids)) {
+                $cancelled_driver_ids[] = $released_driver_id;
+            }
+
+            $ride_request->status = 'pending';
+            $ride_request->driver_id = null;
+            $ride_request->riderequest_in_driver_id = null;
+            $ride_request->riderequest_in_datetime = null;
+            $ride_request->cancelled_driver_ids = $cancelled_driver_ids;
+            // A fresh search window: the rider should not lose the minutes to
+            // a driver who dropped them.
+            $ride_request->created_at = $now->format('Y-m-d H:i:s');
+            $ride_request->save();
+
+            saveRideHistory([
+                'history_type'    => 'driver_offline_released',
+                'ride_request_id' => $ride_request->id,
+                'ride_request'    => $ride_request,
+            ]);
+
+            // Tell the rider, from the queue.
+            RideStatusChanged::dispatch($ride_request, 'driver_offline');
+
+            $this->info('driver-offline-released ride ' . $ride_request->id . ' from ' . $released_driver_id);
+        }
     }
 }

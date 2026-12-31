@@ -113,6 +113,21 @@ class RideRequestController extends Controller
             // time is refused instead of being stored.
             $fare_check = $this->postedFareMatches($request, $service, $coupon ?? null);
 
+            // No usable distance means the ride was never priced: the app is
+            // booking a trip the server cannot measure. That is not the rider
+            // rewriting a fare, so it gets its own answer instead of a
+            // FARE_MISMATCH they cannot act on.
+            if ($fare_check === 'estimate_unavailable') {
+                return response()->json([
+                    'is_succeeded' => false,
+                    'response_data' => [
+                        'message' => __('message.estimate_unavailable'),
+                    ],
+                    'error_description_key' => 'ESTIMATE_UNAVAILABLE',
+                    'error_description' => __('message.estimate_unavailable'),
+                ], 400);
+            }
+
             if ($fare_check !== true) {
                 return response()->json([
                     'is_succeeded' => false,
@@ -246,6 +261,12 @@ class RideRequestController extends Controller
             if ($distance === null || (float) $distance <= 0) {
                 $distance = $request->distance;
             }
+        }
+
+        // Zero metres is what a failed map lookup looks like, and nothing in
+        // this app books a ride of no length.
+        if ((float) $distance <= 0) {
+            return 'estimate_unavailable';
         }
 
         $seconds = (float) ($request->dropoff_time_in_seconds ?? 0);

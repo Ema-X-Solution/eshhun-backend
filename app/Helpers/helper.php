@@ -133,6 +133,15 @@ function saveRideHistory($data)
         case 'no_drivers_available':
             # code...
             break;
+        case 'driver_offline_released':
+            // The driver who accepted went offline before the trip started and
+            // the ride went back on the board for another driver.
+            $data['history_message'] = __('message.driver_offline_released');
+            $history_data = [
+                'rider_id' => $ride_request->rider_id,
+            ];
+            $sendTo = ['admin'];
+            break;
         case 'accepted':
             $data['history_message'] = __('message.ride.accepted');
             $history_data = [

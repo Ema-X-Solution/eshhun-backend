@@ -727,8 +727,17 @@ class RideRequestController extends Controller
             $ride_request->update(['is_driver_rated' => true]);
             $msg = __('message.rated_successfully', ['form' => __('message.driver')]);
         }
-        if($ride_request->payment->payment_status == 'pending' && $request->has('tips') && request('tips') != null) {
-            $ride_request->update(['tips' => request('tips')]);
+        if($is_rider && $request->has('tips') && request('tips') !== null) {
+            // A tip is the rider's to give, and only theirs. It used to be
+            // stored only while the payment was still pending, so a tip left
+            // after paying was dropped and the driver never saw it. Save it
+            // whenever the rider sends one, and keep the payment row in step.
+            $tips = (float) request('tips');
+            if ($tips < 0) {
+                $tips = 0;
+            }
+            $ride_request->update(['tips' => $tips]);
+            $this->recordDriverTips($ride_request);
         }
 
         $notify_data = new \stdClass();
@@ -756,6 +765,36 @@ class RideRequestController extends Controller
             'error_description_key' => null,
             'error_description' => null
             ], 200);
+    }
+
+    /**
+     * Keep the payment row in step with a tip the rider gave.
+     *
+     * The driver's earnings add up driver_commission, and that figure was
+     * written once, when the payment row was created. A tip left afterwards
+     * never reached it, so the driver had earned money the books did not show.
+     * The tip is recorded, not charged: the ride total, the admin cut and the
+     * rider's own balance stay exactly as they were.
+     */
+    protected function recordDriverTips(RideRequest $ride_request)
+    {
+        $payment = $ride_request->payment;
+
+        if ($payment == null) {
+            // No payment row yet (a cash ride that has not been closed).
+            // walletTransaction() reads the ride's tips when it writes one.
+            return;
+        }
+
+        $tips = (float) ($ride_request->tips ?? 0);
+
+        $payment->driver_tips = $tips;
+        // Same shape the payment trait writes: the driver's fee, the tip, and
+        // any extra charges.
+        $payment->driver_commission = (float) $payment->driver_fee
+            + $tips
+            + (float) ($ride_request->extra_charges_amount ?? 0);
+        $payment->save();
     }
 
     public function placeAutoComplete(Request $request)
