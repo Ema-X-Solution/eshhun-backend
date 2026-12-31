@@ -163,8 +163,13 @@ class RideRequestController extends Controller
                 'riderequest_id' => $result->id,
                 'message' => $message
             ];
-            
-                $url = 'https://fcm.googleapis.com/fcm/send';
+
+            // The push result is only filled in the pending branch below, and
+            // it is part of the response whatever the status. Without this the
+            // response touched an undefined variable, which Laravel turns into
+            // an exception after the ride was already written.
+            $fcmresult = null;
+
             if($request->status == "pending"){
                 
                 $deviceTokens = DB::table('users')
