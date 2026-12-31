@@ -152,6 +152,96 @@ class RideRequestController extends Controller
 
     }
 
+    /**
+     * The open requests a driver can take.
+     *
+     * A request used to reach a driver only as a push, so a missed
+     * notification was a missed ride with nothing to fall back on. This lists
+     * what is still waiting for a driver in the caller's own service.
+     *
+     * The payload deliberately carries no rider name, phone or email: a driver
+     * has no business with those before taking the ride. The detail endpoint
+     * has them once the ride is theirs.
+     */
+    public function availableRides(Request $request)
+    {
+        $current_user = auth()->user();
+
+        if ($current_user == null || $current_user->user_type !== 'driver') {
+            return response()->json([
+                'is_succeeded' => false,
+                'response_data' => [
+                    'message' => __('message.driver_only'),
+                ],
+                'error_description_key' => 'driver_only',
+                'error_description' => __('message.driver_only'),
+            ], 403);
+        }
+
+        $per_page = config('constant.PER_PAGE_LIMIT');
+        if ($request->has('per_page') && !empty($request->per_page) && is_numeric($request->per_page)) {
+            $per_page = (int) $request->per_page;
+        }
+
+        $rides = RideRequest::query()
+            ->whereIn('status', ['pending', 'new_ride_requested'])
+            ->whereNull('driver_id')
+            ->where('is_schedule', 0)
+            ->where('service_id', $current_user->service_id)
+            ->orderBy('created_at', 'desc')
+            ->limit(200)
+            ->get()
+            ->reject(function ($ride) use ($current_user) {
+                // A request this driver already declined is not offered again.
+                return in_array((int) $current_user->id, (array) ($ride->cancelled_driver_ids ?? []), true);
+            })
+            ->values();
+
+        $page = max(1, (int) $request->get('page', 1));
+
+        $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
+            $rides->forPage($page, $per_page)->values(),
+            $rides->count(),
+            $per_page,
+            $page
+        );
+
+        $data = collect($paginator->items())->map(function ($ride) {
+            return [
+                'id'             => $ride->id,
+                'service_id'     => $ride->service_id,
+                'sub_service_id' => $ride->sub_service_id,
+                'datetime'       => $ride->datetime,
+                'is_schedule'    => $ride->is_schedule,
+                'status'         => $ride->status,
+                'distance'       => $ride->distance,
+                'distance_unit'  => $ride->distance_unit,
+                'total_amount'   => $ride->total_amount,
+                'seat_count'     => $ride->seat_count,
+                'payment_type'   => $ride->payment_type,
+                'good_value'     => $ride->good_value,
+                'helper_count'   => $ride->helper_count,
+                'start_latitude' => $ride->start_latitude,
+                'start_longitude'=> $ride->start_longitude,
+                'start_address'  => $ride->start_address,
+                'end_latitude'   => $ride->end_latitude,
+                'end_longitude'  => $ride->end_longitude,
+                'end_address'    => $ride->end_address,
+                'created_at'     => $ride->created_at,
+            ];
+        });
+
+        return response()->json([
+            'is_succeeded' => true,
+            'response_data' => [
+                'pagination' => json_pagination_response($paginator),
+                'data' => $data,
+            ],
+            'error_description_key' => null,
+            'error_description' => null,
+        ], 200);
+    }
+
     public function getDetail(Request $request)
     {
         $id = $request->id;

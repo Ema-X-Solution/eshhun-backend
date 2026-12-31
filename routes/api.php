@@ -86,6 +86,7 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
     Route::post('save-riderequest', [ App\Http\Controllers\RideRequestController::class, 'store'] );
     Route::post('riderequest-update/{id}', [ App\Http\Controllers\RideRequestController::class, 'update' ] );
     Route::get('riderequest-list', [ API\RideRequestController::class, 'getList'] );
+    Route::get('riderequest-available', [ API\RideRequestController::class, 'availableRides'] );
     Route::get('riderequest-detail', [ API\RideRequestController::class, 'getDetail'] );
     Route::post('riderequest-delete/{id}', [ App\Http\Controllers\RideRequestController::class, 'destroy' ] );
     Route::get('coupon-list', [ API\CouponController::class, 'getList'] );

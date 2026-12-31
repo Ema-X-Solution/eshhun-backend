@@ -408,6 +408,7 @@
     'ride_not_authorized' => 'This ride does not belong to your account.',
     'ride_already_finished' => 'This ride is already finished and cannot be changed.',
     'ride_status_invalid' => 'That ride status is not valid.',
+    'driver_only' => 'Only a driver can list available rides.',
 
 );
 
