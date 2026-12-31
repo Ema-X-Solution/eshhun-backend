@@ -22,10 +22,11 @@ use Kreait\Firebase\Exception\MessagingException;
 use Kreait\Firebase\Exception\FirebaseException;
 use App\Services\FCMService;
 use App\Traits\RideRequestTrait;
+use App\Traits\PaymentTrait;
 
 class RideRequestController extends Controller
 {
-    use RideRequestTrait;
+    use RideRequestTrait, PaymentTrait;
 
     public function getList(Request $request)
     {
@@ -457,16 +458,29 @@ class RideRequestController extends Controller
         }
         $ride_request->update($ridefee);
 
+        $payment_type = $ride_request->payment_type ?: 'cash';
+
         $payment_data = [
             'rider_id'          => $ride_request->rider_id,
             'ride_request_id'   => $ride_request->id,
-            'payment_type'      => $ride_request->payment_type ?? 'cash',
+            'payment_type'      => $payment_type,
             'datetime'          => date('Y-m-d H:i:s'),
-            'payment_status'    => 'pending',
+            // Cash is settled in the car when the trip ends: the driver has
+            // the money and there is nothing left for anyone to confirm. A
+            // card ride stays pending until the gateway answers.
+            'payment_status'    => $payment_type === 'cash' ? 'paid' : 'pending',
             'total_amount'      => $charged_amount,
         ];
 
-        Payment::create($payment_data);
+        $payment = Payment::create($payment_data);
+
+        if ($payment->payment_status === 'paid') {
+            // The same accounting a confirmed card payment runs: the split
+            // between platform, fleet and driver, and the driver's wallet for
+            // money the platform collected. For cash the wallet is left alone,
+            // because the driver already holds it.
+            $this->walletTransaction($ride_request->id);
+        }
 
         saveRideHistory($history_data);
         

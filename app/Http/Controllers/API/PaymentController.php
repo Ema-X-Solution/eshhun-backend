@@ -390,40 +390,9 @@ class PaymentController extends Controller
                         ['payment_status' => 'paid'] // Data to update
                     );
                 
-                    if( $result->payment_status == 'paid' ) {
-                        if( $result->payment_type == 'wallet') {
-                            
-                            $wallet = Wallet::where('user_id', $driverId)->first();
-                            
-                            $wallet->increment('total_amount', $result->total_amount );
-                            $riderequest = $result->riderequest;
-                            
-                            
-                        
-                            $currency_code = SettingData('CURRENCY', 'CURRENCY_CODE') ?? 'OMR';
-                            $currency_data = currencyArray($currency_code);
-                            $currency = strtolower($currency_data['code']);
-                            $rider_wallet = Wallet::where('user_id', $driverId)->first();
-                            
-                            //return $rider_wallet->total_amount;
-                            
-                            $rider_wallet_history = [
-                                'user_id' => $driverId,
-                                'type' => 'debit',
-                                'currency' => $currency,
-                                'transaction_type' => 'ride_fee',
-                                'amount' => $result->total_amount,
-                                'balance' => $rider_wallet->total_amount,
-                                'datetime'  => date('Y-m-d H:i:s'),
-                                'ride_request_id' => $result->ride_request_id,
-                            ];
-                            
-                            
-                        
-                            WalletHistory::create($rider_wallet_history);
-                        }
-                    }
-
+                    // The money moves in walletTransaction() below, once, after
+                    // this commit. Crediting the driver's wallet here as well
+                    // paid every card ride twice.
                     DB::commit();
                    
     
