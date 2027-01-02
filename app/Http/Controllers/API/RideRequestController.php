@@ -447,6 +447,15 @@ class RideRequestController extends Controller
         $distance_unit = $ride_request->distance_unit ?? 'km';
         $distance = $request->distance;
 
+        // The app cannot measure the trip any more (its own legacy Distance
+        // Matrix call is retired), so it posts zero here as well. Repricing a
+        // finished ride from zero would drop it to base fare and leave the
+        // ride disagreeing with the payment row, so keep the distance the
+        // booking was priced from when the client sends none.
+        if ($distance === null || (float) $distance <= 0) {
+            $distance = $ride_request->distance;
+        }
+
         if( $distance_unit == 'mile' ) {
             $distance = km_to_mile($distance);
         }
