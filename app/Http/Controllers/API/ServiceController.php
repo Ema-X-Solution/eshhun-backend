@@ -303,10 +303,19 @@ class ServiceController extends Controller
         }
     
         // Assign values
-        $request['distance_in_unit'] = $distance_in_unit;
-        $request['dropoff_distance_in_meters'] = $dropoff_distance_in_meters;
-        $request['dropoff_time_in_seconds'] = $dropoff_time_in_seconds;
-        $request['coupon'] = $coupon;
+        //
+        // These go through request() rather than the injected $request: on a
+        // multipart body the form request's copy is not the instance
+        // EstimateServiceResource reads, so a multipart caller priced the trip
+        // from the distance values it sent up itself, and from nothing once its
+        // own map call stopped answering. request() is the instance the resource
+        // reads, so the measurement made here is what the fare uses.
+        request()->merge([
+            'distance_in_unit' => $distance_in_unit,
+            'dropoff_distance_in_meters' => $dropoff_distance_in_meters,
+            'dropoff_time_in_seconds' => $dropoff_time_in_seconds,
+            'coupon' => $coupon,
+        ]);
     
         $items = EstimateServiceResource::collection($service);
     
