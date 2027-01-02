@@ -944,14 +944,91 @@ function km_to_mile($km) {
 
 function mighty_get_distance_matrix($pick_lat, $pick_lng, $drop_lat, $drop_lng, $traffic = false) {
     $google_map_api_key = env('GOOGLE_MAP_KEY');
-        
-    $response = Http::withHeaders([
-        'Accept-Language' => request('language'),
-    ])->get('https://maps.googleapis.com/maps/api/distancematrix/json?origins='.$pick_lat.','.$pick_lng.'&destinations='.$drop_lat.','.$drop_lng.'&key='.$google_map_api_key.'&mode=driving');
-    
-    $responses = $response->json();
 
-    return $responses;
+    // Google retired the legacy Distance Matrix endpoint this used to call, so
+    // the distance now comes from the Routes API. The answer is flattened back
+    // into the rows/elements shape the callers already read, so nothing
+    // downstream changes.
+    $payload = [
+        'origins' => [
+            ['waypoint' => ['location' => ['latLng' => ['latitude' => (float) $pick_lat, 'longitude' => (float) $pick_lng]]]],
+        ],
+        'destinations' => [
+            ['waypoint' => ['location' => ['latLng' => ['latitude' => (float) $drop_lat, 'longitude' => (float) $drop_lng]]]],
+        ],
+        'travelMode' => 'DRIVE',
+    ];
+
+    if ($traffic) {
+        $payload['routingPreference'] = 'TRAFFIC_AWARE';
+    }
+
+    try {
+        $response = Http::withHeaders([
+            'Accept-Language' => request('language'),
+            'X-Goog-Api-Key' => $google_map_api_key,
+            'X-Goog-FieldMask' => 'originIndex,destinationIndex,duration,distanceMeters,status,condition',
+        ])->post('https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix', $payload);
+    } catch (\Throwable $e) {
+        \Log::error('computeRouteMatrix request failed', ['message' => $e->getMessage()]);
+
+        return ['status' => 'UNKNOWN_ERROR', 'rows' => []];
+    }
+
+    $elements = $response->json();
+
+    if (!$response->successful() || !is_array($elements)) {
+        \Log::error('computeRouteMatrix returned no usable answer', [
+            'http_status' => $response->status(),
+            'body' => substr((string) $response->body(), 0, 500),
+        ]);
+
+        return ['status' => 'REQUEST_DENIED', 'rows' => []];
+    }
+
+    // One entry per origin/destination pair, and they need not arrive in order:
+    // take the single pair this call asked for.
+    $pair = null;
+
+    foreach ($elements as $element) {
+        if (!is_array($element)) {
+            continue;
+        }
+
+        if ((int) ($element['originIndex'] ?? 0) === 0 && (int) ($element['destinationIndex'] ?? 0) === 0) {
+            $pair = $element;
+            break;
+        }
+    }
+
+    // No route, or a pair Google refused: an element without a distance. The
+    // caller reads that as "this trip could not be measured" and answers
+    // ESTIMATE_UNAVAILABLE, which is what the old endpoint's ZERO_RESULTS did.
+    if (!is_array($pair) || !isset($pair['distanceMeters'])) {
+        \Log::warning('computeRouteMatrix found no route for this trip', ['answer' => $elements]);
+
+        return ['status' => 'ZERO_RESULTS', 'rows' => [['elements' => [['status' => 'ZERO_RESULTS']]]]];
+    }
+
+    $matrix_element = [
+        'status' => 'OK',
+        'distance' => ['value' => (int) $pair['distanceMeters']],
+    ];
+
+    // Carry a duration only when Google gave one. Without it the fare has no
+    // time part, exactly as the old answer behaved.
+    $duration_in_seconds = isset($pair['duration']) ? (int) rtrim((string) $pair['duration'], 's') : 0;
+
+    if ($duration_in_seconds > 0) {
+        $matrix_element['duration'] = ['value' => $duration_in_seconds];
+    }
+
+    return [
+        'status' => 'OK',
+        'rows' => [
+            ['elements' => [$matrix_element]],
+        ],
+    ];
 }
 
 function distance_value_from_distance_matrix($distance_matrix) {
