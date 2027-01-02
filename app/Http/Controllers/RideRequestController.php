@@ -108,10 +108,65 @@ class RideRequestController extends Controller
             $data['rider_id'] = auth()->id();
             $data['status'] = ((int) $request->is_schedule === 1) ? 'schedule' : 'pending';
 
-            // The fare is the server's. A posted amount that does not match
-            // the server's own estimate for the same service, distance and
-            // time is refused instead of being stored.
-            $fare_check = $this->postedFareMatches($request, $service, $coupon ?? null);
+            // The app measures the trip with its own copy of the legacy
+            // Distance Matrix call, which Google has retired, so it can post a
+            // zero distance and a fare built on nothing. When the posted
+            // distance is missing the server measures the trip itself and
+            // prices the ride from that measurement. A client that does send a
+            // distance is checked exactly as before.
+            $posted_distance = $this->postedDistanceInKm($request);
+
+            if ($posted_distance === null) {
+                $measurement = $this->measuredTrip($request);
+
+                if ($measurement === null) {
+                    return response()->json([
+                        'is_succeeded' => false,
+                        'response_data' => [
+                            'message' => __('message.estimate_unavailable'),
+                        ],
+                        'error_description_key' => 'ESTIMATE_UNAVAILABLE',
+                        'error_description' => __('message.estimate_unavailable'),
+                    ], 400);
+                }
+
+                $fare = calculateRideFares($measurement['distance_in_unit'], $measurement['seconds'], [
+                    'distance_unit'    => $data['distance_unit'],
+                    'minimum_distance' => $service->minimum_distance,
+                    'base_fare'        => $service->base_fare,
+                    'per_distance'     => $service->per_distance,
+                    'per_minute_drive' => $service->per_minute_drive,
+                ], $coupon ?? null);
+
+                // Store the trip the server measured, and the fare it priced,
+                // instead of the zeros the device sent.
+                $data['distance']          = $measurement['distance_in_unit'];
+                $data['duration']          = $measurement['seconds'] / 60;
+                $data['total_amount']      = $fare['total_amount'];
+                $data['subtotal']          = $fare['subtotal'];
+                $data['base_fare']         = $service->base_fare;
+                $data['minimum_fare']      = $service->minimum_fare;
+                $data['per_distance']      = $service->per_distance;
+                $data['per_minute_drive']  = $service->per_minute_drive;
+
+                // Everything downstream reads the request, not $data: the
+                // fare-drift log and the response should see the same numbers.
+                $request->merge([
+                    'distance'                   => $measurement['distance_in_unit'],
+                    'distance_in_unit'           => $measurement['distance_in_unit'],
+                    'dropoff_distance_in_meters' => (int) round($measurement['distance_in_unit'] * 1000),
+                    'dropoff_time_in_seconds'    => $measurement['seconds'],
+                    'total_amount'               => $fare['total_amount'],
+                    'subtotal'                   => $fare['subtotal'],
+                ]);
+
+                $fare_check = true;
+            } else {
+                // The fare is the server's. A posted amount that does not match
+                // the server's own estimate for the same service, distance and
+                // time is refused instead of being stored.
+                $fare_check = $this->postedFareMatches($request, $service, $coupon ?? null);
+            }
 
             // No usable distance means the ride was never priced: the app is
             // booking a trip the server cannot measure. That is not the rider
@@ -253,19 +308,11 @@ class RideRequestController extends Controller
         // The app sends distance_in_unit as a whole number of kilometres, so
         // it has already lost its decimals; dropoff_distance_in_meters is the
         // same distance to the metre and is what the estimate was built from.
-        $meters = $request->dropoff_distance_in_meters;
-        if ($meters !== null && (float) $meters > 0) {
-            $distance = (float) $meters / 1000;
-        } else {
-            $distance = $request->distance_in_unit;
-            if ($distance === null || (float) $distance <= 0) {
-                $distance = $request->distance;
-            }
-        }
+        $distance = $this->postedDistanceInKm($request);
 
         // Zero metres is what a failed map lookup looks like, and nothing in
         // this app books a ride of no length.
-        if ((float) $distance <= 0) {
+        if ($distance === null) {
             return 'estimate_unavailable';
         }
 
@@ -325,6 +372,62 @@ class RideRequestController extends Controller
         }
 
         return false;
+    }
+
+    /**
+     * The distance the client posted, in kilometres, or null when it posted
+     * none. Both the fare check and the store path read it through here, so
+     * "the app did not measure this trip" means the same thing in both.
+     */
+    protected function postedDistanceInKm(Request $request)
+    {
+        $meters = $request->dropoff_distance_in_meters;
+
+        if ($meters !== null && (float) $meters > 0) {
+            return (float) $meters / 1000;
+        }
+
+        foreach (['distance_in_unit', 'distance'] as $field) {
+            $value = $request->$field;
+
+            if ($value !== null && (float) $value > 0) {
+                return (float) $value;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Measure the trip on the server, for a booking whose client could not.
+     *
+     * Uses the same helper the estimate endpoint prices from, so a ride booked
+     * without a client measurement is priced from the same kind of number the
+     * rider was shown. Null when Google answers with no route, which the caller
+     * answers as ESTIMATE_UNAVAILABLE rather than booking an unpriced ride.
+     */
+    protected function measuredTrip(Request $request)
+    {
+        $start_lat = $request->start_latitude;
+        $start_lng = $request->start_longitude;
+        $end_lat   = $request->end_latitude;
+        $end_lng   = $request->end_longitude;
+
+        if ($start_lat === null || $start_lng === null || $end_lat === null || $end_lng === null) {
+            return null;
+        }
+
+        $matrix = mighty_get_distance_matrix($start_lat, $start_lng, $end_lat, $end_lng);
+        $meters = distance_value_from_distance_matrix($matrix);
+
+        if ($meters === null || (float) $meters <= 0) {
+            return null;
+        }
+
+        return [
+            'distance_in_unit' => (float) $meters / 1000,
+            'seconds'          => (int) (duration_value_from_distance_matrix($matrix) ?? 0),
+        ];
     }
 
     public function acceptRideRequest(Request $request)
